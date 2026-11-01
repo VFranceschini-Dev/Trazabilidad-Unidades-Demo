@@ -328,3 +328,19 @@ El prompt pide que la demo funcione con Docker Desktop en Windows, donde no suel
 base, sin instalar nada mas. El Makefile desactiva la conversion de rutas de Git Bash, que rompia los
 scripts de `/srv/scripts`. Una copia de la demo usa el `COMPOSE_PROJECT_NAME` de `.env` y comparte la base
 con otra del mismo nombre, por lo que para probarla aparte hay que cambiarlo.
+
+### Recorrido del guion
+
+Para que el guion se pueda hacer en vivo, el acta del ultimo test drive toma su numero del uso, asi cada test drive
+genera un acta nueva, y su lugar de la posicion de la unidad, asi el GPS puede confirmar al responsable. Por eso el
+guion envia las posiciones antes que las actas. Sin una posicion cercana, el acta indica Resistencia. El reenvio
+vuelve a leer todas las actas: las repetidas no se duplican y la ilegible suma una fila.
+
+La semilla ejecuta el primer control, porque las alertas de gestion no aparecerian hasta las 07:00 del dia siguiente.
+El guion presta AN014OP porque AK011LM ya tiene abierta una alerta de danos de la semilla: una alerta abierta del
+mismo tipo y unidad se actualiza en lugar de duplicarse y conserva su fecha.
+
+### Pendiente observado: error transitorio en la ingesta
+
+En una corrida, una ingesta simultanea de actas devolvio 500 (`cannot adapt type 'date'`, de psycopg). El correo se
+volvio a procesar y el acta entro en el reintento, sin perderse. No se reprodujo ni se corrigio.

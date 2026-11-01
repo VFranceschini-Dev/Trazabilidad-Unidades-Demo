@@ -20,7 +20,7 @@ from sqlalchemy import select  # noqa: E402
 
 from app.comercial.models import TipoUso  # noqa: E402
 from app.comercial.service import registrar_regreso, registrar_salida  # noqa: E402
-from app.core import estados  # noqa: E402
+from app.core import control_alertas, estados  # noqa: E402
 from app.core.config import settings  # noqa: E402
 from app.core.db import SessionLocal  # noqa: E402
 from app.core.seguridad import hash_clave  # noqa: E402
@@ -314,6 +314,8 @@ def sembrar() -> None:
         sembrar_historia(sesion, ahora)
         sembrar_acta_imputada(sesion, ahora)
         sembrar_casos_de_alerta(sesion, ahora)
+        # Sin esto, las alertas de gestion no aparecen hasta el control de la manana siguiente
+        control_alertas.ejecutar_control(sesion)
         sesion.commit()
         print("== semilla aplicada ==")
     finally:

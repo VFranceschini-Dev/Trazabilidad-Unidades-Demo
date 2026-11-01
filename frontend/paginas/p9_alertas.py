@@ -57,8 +57,10 @@ try:
 
     col_titulo, col_accion = st.columns([3, 1], vertical_alignment="center")
     col_titulo.markdown('<div class="titulo-pagina">Alertas de gestión</div>', unsafe_allow_html=True)
+    plural = "" if abiertas_total == 1 else "s"
     col_titulo.markdown(
-        f'<div class="subtitulo">Control diario: {control} · {abiertas_total} alertas abiertas</div>', unsafe_allow_html=True
+        f'<div class="subtitulo">Control diario: {control} · {abiertas_total} alerta{plural} abierta{plural}</div>',
+        unsafe_allow_html=True,
     )
     if rol_actual() == "ADMIN" and col_accion.button("Ejecutar control ahora", use_container_width=True):
         codigo, cuerpo = post("/alertas/ejecutar-control")

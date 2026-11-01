@@ -79,6 +79,10 @@ def detalle_evento(ev: dict[str, Any]) -> str:
         partes.append(str(datos["nombre_cliente"]))
     if datos.get("nro_orden_reparacion"):
         partes.append(str(datos["nro_orden_reparacion"]))
+    if datos.get("nro_acta"):
+        partes.append(f"acta {datos['nro_acta']}")
+    if datos.get("responsable"):
+        partes.append(f"responsable {datos['responsable']}")
     if datos.get("con_danos"):
         partes.append("con daños")
     if datos.get("id_sucursal"):

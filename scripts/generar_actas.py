@@ -1,7 +1,8 @@
 """Genera las 8 actas de prueba siguiendo el modelo de ref_modelo_acta.jpg (datos ficticios).
 
 Cinco con texto nitido (una repite un numero), dos rasterizadas con ruido y rotacion leve y
-una ilegible. La primera corresponde a la patente y al horario de un test drive de la semilla.
+una ilegible. La primera corresponde al ultimo test drive terminado: su numero sale del uso, asi
+un test drive nuevo genera un acta nueva, y su lugar sale de la posicion de la unidad en ese momento.
 """
 
 from __future__ import annotations
@@ -99,17 +100,24 @@ def pdf_ilegible() -> bytes:
     return salida.getvalue()
 
 
-def test_drive_del_guion() -> tuple[str, datetime]:
+def test_drive_del_guion() -> DatosActa:
     """Patente y un instante dentro del ultimo test drive cerrado de la semilla."""
     from sqlalchemy import select
 
     from app.comercial.models import UsoComercial
     from app.core.db import SessionLocal
+    from app.integraciones.traccar import localidad_cercana, posicion_cercana
     from app.unidades.models import UnidadDemo
 
     with SessionLocal() as sesion:
         fila = sesion.execute(
-            select(UnidadDemo.patente, UsoComercial.fecha_hora_salida, UsoComercial.fecha_hora_regreso)
+            select(
+                UsoComercial.id_uso,
+                UnidadDemo.patente,
+                UnidadDemo.id_dispositivo_traccar,
+                UsoComercial.fecha_hora_salida,
+                UsoComercial.fecha_hora_regreso,
+            )
             .join(UsoComercial, UsoComercial.id_unidad == UnidadDemo.id)
             .where(UsoComercial.tipo_uso == "TEST_DRIVE", UsoComercial.fecha_hora_regreso.is_not(None))
             .order_by(UsoComercial.fecha_hora_salida.desc())
@@ -117,15 +125,18 @@ def test_drive_del_guion() -> tuple[str, datetime]:
         ).first()
     if fila is None:
         raise SystemExit("No hay test drives: corra primero la semilla.")
-    patente, salida, regreso = fila
-    return patente, (salida + (regreso - salida) / 2).astimezone(AR).replace(second=0, microsecond=0)
+    id_uso, patente, dispositivo, salida, regreso = fila
+    momento = (salida + (regreso - salida) / 2).astimezone(AR).replace(second=0, microsecond=0)
+    posicion = posicion_cercana(dispositivo, momento)
+    localidad = localidad_cercana(posicion.latitud, posicion.longitud) if posicion else "Resistencia"
+    localidad = localidad.replace("á", "a").replace("ñ", "n")  # como las demas actas de prueba
+    return DatosActa(f"2026-2{id_uso:05d}", patente, momento, f"Municipalidad de {localidad}", f"Av. San Martin 1200, {localidad}")
 
 
 def generar() -> list[Path]:
     SALIDA.mkdir(parents=True, exist_ok=True)
-    patente, momento = test_drive_del_guion()
     hoy = datetime.now(timezone.utc).astimezone(AR).replace(second=0, microsecond=0)
-    guion = DatosActa("2026-110001", patente, momento, "Municipalidad de Resistencia", "Av. Sarmiento 1200, Resistencia")
+    guion = test_drive_del_guion()
     actas: dict[str, bytes] = {
         "01_guion_test_drive.pdf": pdf_nitido(guion),
         "02_corrientes.pdf": pdf_nitido(DatosActa("2026-110002", "AK011LM", hoy - timedelta(days=12), "Municipalidad de Corrientes", "Av. 3 de Abril 900, Corrientes", "98.750,00")),
