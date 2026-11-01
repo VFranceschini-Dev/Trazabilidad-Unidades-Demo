@@ -21,7 +21,6 @@ from componentes.ui import (  # noqa: E402
     ZONA,
     chip_estado,
     inyectar_estilos,
-    logo_lateral,
     menu_lateral,
     regla,
     rol_actual,
@@ -30,17 +29,22 @@ from componentes.ui import (  # noqa: E402
 
 st.set_page_config(page_title="Tablero — Parque Demo", layout="wide", page_icon=FAVICON_RUTA)
 inyectar_estilos()
-logo_lateral()
 
 if not st.session_state.get("token"):
     st.switch_page("paginas/p1_inicio_sesion.py")
 
 try:
     menu_lateral(P2)
-    st.markdown('<div class="titulo-pagina">Tablero del parque demo</div>', unsafe_allow_html=True)
-    st.markdown(
+    col_titulo, col_accion = st.columns([3, 1], vertical_alignment="center")
+    col_titulo.markdown('<div class="titulo-pagina">Tablero del parque demo</div>', unsafe_allow_html=True)
+    col_titulo.markdown(
         f'<div class="subtitulo">Estado actualizado al {datetime.now(ZONA):%d/%m/%Y %H:%M}</div>', unsafe_allow_html=True
     )
+    if rol_actual() == "ADMIN" and col_accion.button("Ejecutar control ahora", use_container_width=True):
+        codigo, cuerpo = post("/alertas/ejecutar-control")
+        if codigo == 200:
+            st.rerun()
+        st.error(detalle_error(cuerpo))
 
     _, sucursales = get("/sucursales")
     nombres = {s["codigo"]: s["nombre"] for s in sucursales}
@@ -113,10 +117,5 @@ try:
             st.caption("No hay alertas abiertas.")
         else:
             st.caption("Se cierran en la pantalla Alertas, con un usuario del área que las resuelve.")
-        if rol_actual() == "ADMIN" and st.button("Ejecutar control ahora"):
-            codigo, cuerpo = post("/alertas/ejecutar-control")
-            if codigo == 200:
-                st.rerun()
-            st.error(detalle_error(cuerpo))
 except SesionVencida:
     st.switch_page("paginas/p1_inicio_sesion.py")

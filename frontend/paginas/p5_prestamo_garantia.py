@@ -18,7 +18,6 @@ from componentes.ui import (  # noqa: E402
     ZONA,
     fecha_hora_diferida,
     inyectar_estilos,
-    logo_lateral,
     menu_lateral,
     mostrar_dia,
     mostrar_fecha,
@@ -31,7 +30,6 @@ from componentes.ui import (  # noqa: E402
 
 st.set_page_config(page_title="Préstamo por garantía — Parque Demo", layout="wide", page_icon=FAVICON_RUTA)
 inyectar_estilos()
-logo_lateral()
 
 if not st.session_state.get("token"):
     st.switch_page("paginas/p1_inicio_sesion.py")

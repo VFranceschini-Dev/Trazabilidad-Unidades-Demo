@@ -21,7 +21,6 @@ from componentes.ui import (  # noqa: E402
     descripcion_unidad,
     fecha_hora_diferida,
     inyectar_estilos,
-    logo_lateral,
     menu_lateral,
     mostrar_fecha,
     regla,
@@ -31,7 +30,6 @@ from componentes.ui import (  # noqa: E402
 
 st.set_page_config(page_title="Registrar uso — Parque Demo", layout="centered", page_icon=FAVICON_RUTA)
 inyectar_estilos()
-logo_lateral()
 
 if not st.session_state.get("token"):
     st.switch_page("paginas/p1_inicio_sesion.py")

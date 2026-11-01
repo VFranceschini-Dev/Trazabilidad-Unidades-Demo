@@ -75,13 +75,11 @@ usa la clave del README.
 Ninguna llega a 10 caracteres, por lo que la regla de longitud minima ya las rechaza; la
 lista se mantiene porque la exige la politica y cubre cambios futuros del minimo.
 
-### Logo de la concesionaria en lugar de "Parque Demo" sin marca
+### "Parque Demo" sin marca
 
-El prompt pide "sin logos ni colores de Ford". La demo muestra el logo de la concesionaria
-Donnet (no el de Ford): el ultimo cuadro de `logo-donnet-animado.gif` de donnet.com.ar,
-fijo y con fondo transparente, en P1/P2 sobre el titulo y en la barra lateral de las
-pantallas internas; el favicon es la "D" del logo. Los colores siguen siendo los de las
-referencias.
+La demo no muestra logos de la marca ni de la concesionaria, como las referencias: el paquete
+no debe contener nombres reales de la empresa. La identidad es el texto "Parque Demo" y el
+favicon, una "P" neutra con los colores de las referencias.
 
 ### Pantallas P3, P4 y P8: diferencias con las referencias
 

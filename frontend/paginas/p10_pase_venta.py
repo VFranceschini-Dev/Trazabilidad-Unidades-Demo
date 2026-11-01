@@ -17,7 +17,6 @@ from componentes.ui import (  # noqa: E402
     P10,
     chip_estado,
     inyectar_estilos,
-    logo_lateral,
     menu_lateral,
     mostrar_fecha,
     regla,
@@ -29,7 +28,6 @@ from componentes.ui import (  # noqa: E402
 
 st.set_page_config(page_title="Pase a venta — Parque Demo", layout="wide", page_icon=FAVICON_RUTA)
 inyectar_estilos()
-logo_lateral()
 
 if not st.session_state.get("token"):
     st.switch_page("paginas/p1_inicio_sesion.py")

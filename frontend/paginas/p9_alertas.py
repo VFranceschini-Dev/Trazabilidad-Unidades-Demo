@@ -21,7 +21,6 @@ from componentes.ui import (  # noqa: E402
     P6,
     P9,
     inyectar_estilos,
-    logo_lateral,
     menu_lateral,
     mostrar_fecha,
     rol_actual,
@@ -31,7 +30,6 @@ from componentes.ui import (  # noqa: E402
 
 st.set_page_config(page_title="Alertas — Parque Demo", layout="wide", page_icon=FAVICON_RUTA)
 inyectar_estilos()
-logo_lateral()
 
 if not st.session_state.get("token"):
     st.switch_page("paginas/p1_inicio_sesion.py")
@@ -57,11 +55,12 @@ try:
     abiertas_total = sum(1 for a in alertas if a["estado"] == "ABIERTA")
     control = mostrar_fecha(datos["ultimo_control"]) if datos["ultimo_control"] else "todavía no ejecutado"
 
-    st.markdown('<div class="titulo-pagina">Alertas de gestión</div>', unsafe_allow_html=True)
-    st.markdown(
+    col_titulo, col_accion = st.columns([3, 1], vertical_alignment="center")
+    col_titulo.markdown('<div class="titulo-pagina">Alertas de gestión</div>', unsafe_allow_html=True)
+    col_titulo.markdown(
         f'<div class="subtitulo">Control diario: {control} · {abiertas_total} alertas abiertas</div>', unsafe_allow_html=True
     )
-    if rol_actual() == "ADMIN" and st.button("Ejecutar control ahora"):
+    if rol_actual() == "ADMIN" and col_accion.button("Ejecutar control ahora", use_container_width=True):
         codigo, cuerpo = post("/alertas/ejecutar-control")
         if codigo == 200:
             st.rerun()
