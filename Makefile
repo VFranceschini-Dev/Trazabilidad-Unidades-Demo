@@ -1,5 +1,7 @@
 SHELL := /bin/bash
 COMPOSE := docker compose
+# Git Bash en Windows convertiria /srv/scripts/... en una ruta de Windows
+export MSYS_NO_PATHCONV := 1
 
 .PHONY: demo up down reset seed migrar actas gps correo test capturas paquete logs nginx-cert
 

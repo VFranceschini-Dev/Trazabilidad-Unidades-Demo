@@ -5,12 +5,23 @@ TFG: *Plataforma Web para la Gestión y Trazabilidad de Unidades Demo en Concesi
 
 ## Puesta en marcha en 3 pasos
 
-Requisitos: **Docker Engine 24+ y Docker Compose v2**, `make` y `bash`. Nada más.
+Requisitos en Linux: **Docker Engine 24+ y Docker Compose v2**, `make` y `bash`. Nada más.
 
 ```bash
 cp .env.example .env   # opcional: make demo lo crea si no existe; editá las contraseñas
 make demo              # levanta todo, migra, siembra y genera actas de prueba
 ```
+
+Requisito en Windows: **Docker Desktop** en ejecución. No hacen falta `make` ni `bash`. En PowerShell,
+desde la carpeta del proyecto:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\demo.ps1
+```
+
+La primera vez tarda varios minutos. Usa los puertos 80 y 443: si otra copia de la demo está corriendo,
+hay que detenerla antes. Todas las copias comparten el nombre de proyecto de `.env`
+(`COMPOSE_PROJECT_NAME`) y, con él, la base de datos: para probar una copia aparte, cambiarlo en su `.env`.
 
 | URL | Qué es |
 | --- | --- |
@@ -89,7 +100,7 @@ docker compose exec -T api python /srv/scripts/generar_actas.py
 docker compose exec -T api python /srv/scripts/enviar_actas.py
 ```
 
-n8n las lee en menos de un minuto y quedan en **Infracciones** (usuario de Administración). Un acta
+n8n las lee en unos minutos (las escaneadas son las últimas) y quedan en **Infracciones** (usuario de Administración). Un acta
 repite su número y no se duplica; otra es ilegible y queda para carga manual.
 
 ## Correo de la demo

@@ -318,3 +318,13 @@ pendiente. El bloqueo de la cuenta se levanta al restablecer, porque el enlace p
 Con Qwen se coincidio en la tabla con hash, la version de sesion y la respuesta generica. No se aplico su
 valor secreto adicional para el hash, porque el codigo ya es aleatorio y largo, ni el enlace para cuentas
 nuevas en produccion, porque el TFG pide clave temporal.
+
+## Etapa 5: empaquetado y documentacion
+
+### Puesta en marcha en Windows
+
+El prompt pide que la demo funcione con Docker Desktop en Windows, donde no suele haber `make`.
+`scripts/demo.ps1` hace lo mismo que `make demo` y genera el certificado con el openssl de la imagen de la
+base, sin instalar nada mas. El Makefile desactiva la conversion de rutas de Git Bash, que rompia los
+scripts de `/srv/scripts`. Una copia de la demo usa el `COMPOSE_PROJECT_NAME` de `.env` y comparte la base
+con otra del mismo nombre, por lo que para probarla aparte hay que cambiarlo.
