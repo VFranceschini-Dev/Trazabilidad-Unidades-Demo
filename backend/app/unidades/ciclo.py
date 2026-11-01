@@ -2,19 +2,21 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from app.core import estados
+from app.core import estados, logs
 from app.core.auditoria import registrar as auditar
+from app.core.config import settings
 from app.core.excepciones import ErrorDominio
 from app.infracciones.models import EstadoActa, Infraccion
-from app.integraciones.traccar import ErrorTraccar, Posicion, TraccarPosiciones
-from app.unidades.models import Circuito, PosicionCache, UnidadDemo
+from app.integraciones.traccar import ErrorTraccar, Posicion, TraccarPosiciones, localidad_cercana
+from app.unidades.models import Circuito, EventoUnidad, PosicionCache, UnidadDemo
 from app.unidades.service import (
     _cerrar_asignaciones_abiertas,
     filtrar_por_perfil,
@@ -124,6 +126,65 @@ def ubicacion(sesion: Session, unidad: UnidadDemo, adaptador: Optional[TraccarPo
     _guardar_en_cache(sesion, unidad, posicion)
     sesion.commit()
     return Ubicacion("VIGENTE", posicion)
+
+
+def _metros_entre(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    """Distancia sobre la esfera terrestre (haversine)."""
+    fi1, fi2 = math.radians(lat1), math.radians(lat2)
+    d_fi, d_lambda = fi2 - fi1, math.radians(lon2 - lon1)
+    a = math.sin(d_fi / 2) ** 2 + math.cos(fi1) * math.cos(fi2) * math.sin(d_lambda / 2) ** 2
+    return 2 * 6_371_000 * math.asin(math.sqrt(a))
+
+
+def _corresponde_evento(sesion: Session, unidad: UnidadDemo, posicion: Posicion) -> bool:
+    """Solo una posicion nueva, y si la unidad se movio o paso el tiempo maximo: no llena el historial."""
+    ultimo = sesion.scalars(
+        select(EventoUnidad)
+        .where(EventoUnidad.id_unidad == unidad.id, EventoUnidad.tipo_evento == estados.TipoEvento.POSICION.value)
+        .order_by(EventoUnidad.fecha_hora.desc())
+        .limit(1)
+    ).first()
+    if ultimo is None:
+        return True
+    if posicion.fecha_hora <= ultimo.fecha_hora:
+        return False
+    if posicion.fecha_hora - ultimo.fecha_hora >= timedelta(hours=settings.posicion_horas_maximas):
+        return True
+    metros = _metros_entre(ultimo.datos["latitud"], ultimo.datos["longitud"], posicion.latitud, posicion.longitud)
+    return metros >= settings.posicion_metros_minimos
+
+
+def registrar_posiciones(sesion: Session, adaptador: Optional[TraccarPosiciones] = None) -> int:
+    """Guarda la posicion informada en el historial (TFG). Si Traccar no responde, sigue en el proximo ciclo."""
+    consulta = adaptador or TraccarPosiciones()
+    unidades = sesion.scalars(
+        select(UnidadDemo).where(UnidadDemo.id_dispositivo_traccar.is_not(None), UnidadDemo.estado_actual != "BAJA")
+    ).all()
+    registrados = 0
+    for unidad in unidades:
+        try:
+            posicion = consulta.ultima(unidad.id_dispositivo_traccar)
+        except ErrorTraccar:
+            logs.log_evento("traccar.posiciones", estado="fracaso")
+            break
+        if posicion is None or not _corresponde_evento(sesion, unidad, posicion):
+            continue
+        estados.transicionar(
+            sesion,
+            unidad,
+            estados.TipoEvento.POSICION,
+            None,
+            estados.Origen.TRACCAR,
+            datos={
+                "latitud": posicion.latitud,
+                "longitud": posicion.longitud,
+                "localidad": localidad_cercana(posicion.latitud, posicion.longitud),
+            },
+            fecha_hora=posicion.fecha_hora,
+            carga_diferida=False,
+        )
+        registrados += 1
+    return registrados
 
 
 @dataclass(frozen=True)

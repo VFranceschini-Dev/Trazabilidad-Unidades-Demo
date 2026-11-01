@@ -239,6 +239,7 @@ def test_pedir_enlace_no_cambia_la_clave_vigente(client, sesion, hash_pruebas, c
     usuario = _crear_usuario(sesion, hash_pruebas)
     _pedir_enlace(client, usuario.correo, correos)
     assert correos[0][0] == usuario.correo
+    assert "solo vale el del último correo" in correos[0][2]
     assert _ingresar(client, usuario.correo).status_code == 200
 
 
@@ -258,6 +259,7 @@ def test_restablecer_reemplaza_la_clave_y_es_de_un_solo_uso(client, sesion, fabr
     r = _restablecer(client, token, "Otra-Clave-2026")
     assert r.status_code == 400
     assert _error(r)["codigo"] == "ENLACE_INVALIDO"
+    assert "último correo recibido" in _error(r)["mensaje"]
 
 
 def test_restablecer_cierra_todas_las_sesiones(client, sesion, hash_pruebas, correos) -> None:

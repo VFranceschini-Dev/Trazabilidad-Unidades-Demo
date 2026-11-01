@@ -62,6 +62,22 @@ def _control_diario() -> None:
         sesion.close()
 
 
+def _registrar_posiciones() -> None:
+    """Evento POSICION: la posicion informada por Traccar queda en el historial."""
+    from app.unidades.ciclo import registrar_posiciones
+
+    sesion = SessionLocal()
+    try:
+        registrados = registrar_posiciones(sesion)
+        sesion.commit()
+        logs.log_evento("traccar.posiciones", estado="exito", registrados=registrados)
+    except Exception as exc:
+        logs.log_evento("traccar.posiciones", estado="error", tipo=type(exc).__name__)
+        sesion.rollback()
+    finally:
+        sesion.close()
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     logs.configurar()
@@ -71,6 +87,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         planificador.add_job(_control_diario, "cron", hour=settings.hora_control_alertas, minute=0)
         if settings.sync_dms_cada_minutos > 0:
             planificador.add_job(_sincronizar_dms, "interval", minutes=settings.sync_dms_cada_minutos)
+        if settings.posiciones_cada_minutos > 0:
+            planificador.add_job(_registrar_posiciones, "interval", minutes=settings.posiciones_cada_minutos)
         planificador.start()
     yield
     if planificador is not None:

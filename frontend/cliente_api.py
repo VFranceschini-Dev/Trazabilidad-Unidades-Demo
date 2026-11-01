@@ -28,6 +28,17 @@ def _redirigir_login(mensaje: str = "La sesión venció. Ingrese nuevamente.") -
     st.switch_page("paginas/p1_inicio_sesion.py")
 
 
+def _cabeceras() -> dict[str, str]:
+    """Token de la sesion e IP del usuario: la API solo ve la conexion interna de Streamlit."""
+    cabeceras: dict[str, str] = {}
+    if _token():
+        cabeceras["Authorization"] = f"Bearer {_token()}"
+    ip_usuario = st.context.headers.get("X-Forwarded-For")
+    if ip_usuario:
+        cabeceras["X-Forwarded-For"] = ip_usuario
+    return cabeceras
+
+
 def request(
     metodo: str,
     ruta: str,
@@ -36,12 +47,9 @@ def request(
     params: dict[str, Any] | None = None,
 ) -> tuple[int, Any]:
     """Devuelve (status, cuerpo_json); lanza SesionVencida en 401 para redirigir."""
-    cabeceras: dict[str, str] = {}
-    if _token():
-        cabeceras["Authorization"] = f"Bearer {_token()}"
     try:
         respuesta = requests.request(
-            metodo, f"{API_BASE_URL}{ruta}", json=json_body, params=params, headers=cabeceras, timeout=TIMEOUT
+            metodo, f"{API_BASE_URL}{ruta}", json=json_body, params=params, headers=_cabeceras(), timeout=TIMEOUT
         )
     except requests.ConnectionError:
         st.error("No se puede conectar con la API. Verifique que `make demo` esté corriendo.")
@@ -69,8 +77,7 @@ def put(ruta: str, cuerpo: dict[str, Any] | None = None) -> tuple[int, Any]:
 
 def binario(ruta: str) -> tuple[int, bytes]:
     """GET de un archivo (PDF o imagen): devuelve (status, contenido)."""
-    cabeceras = {"Authorization": f"Bearer {_token()}"} if _token() else {}
-    respuesta = requests.get(f"{API_BASE_URL}{ruta}", headers=cabeceras, timeout=TIMEOUT)
+    respuesta = requests.get(f"{API_BASE_URL}{ruta}", headers=_cabeceras(), timeout=TIMEOUT)
     if respuesta.status_code == 401:
         _redirigir_login()
         raise SesionVencida(respuesta.text)

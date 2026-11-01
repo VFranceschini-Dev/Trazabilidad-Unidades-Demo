@@ -87,6 +87,8 @@ def detalle_evento(ev: dict[str, Any]) -> str:
         partes.append(f"sucursal {datos['id_sucursal']}")
     if datos.get("motivo"):
         partes.append(str(datos["motivo"]))
+    if datos.get("localidad"):
+        partes.append(f"cerca de {datos['localidad']}")
     kilometraje = datos.get("km", datos.get("km_inicial"))
     if kilometraje is not None:
         partes.append(km(kilometraje))

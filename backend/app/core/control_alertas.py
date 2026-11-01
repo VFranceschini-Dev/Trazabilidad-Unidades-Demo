@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core import alertas
+from app.core.auditoria import registrar as auditar
 from app.core.config import settings
 from app.core.excepciones import ErrorDominio, NoEncontrado, SinPermiso
 from app.identidad.models import Rol
@@ -26,7 +27,7 @@ ADMINISTRACION = {"ACTA_A_VALIDAR", "MULTA_POR_VENCER", "SIN_RESPONSABLE"}
 CIRCUITO_DEL_ROL = {Rol.RESP_MKT_VENTAS: Circuito.COMERCIAL, Rol.RESP_POSVENTA: Circuito.POSVENTA}
 
 
-def ejecutar_control(sesion: Session) -> int:
+def ejecutar_control(sesion: Session, usuario: Any = None, ip: Optional[str] = None) -> int:
     """HU-13.1, .2 y .4, y service proximo como respaldo. Devuelve las alertas abiertas."""
     ahora = datetime.now(timezone.utc)
     hoy = ahora.astimezone(ZoneInfo(settings.timezone_display)).date()
@@ -76,6 +77,7 @@ def ejecutar_control(sesion: Session) -> int:
         sesion.add(Parametro(clave=CLAVE_ULTIMO_CONTROL, valor=ahora.isoformat()))
     else:
         fila.valor = ahora.isoformat()
+    auditar(sesion, id_usuario=getattr(usuario, "id", None), accion="CONTROL_ALERTAS", recurso="alertas", ip=ip, resultado="EXITO")
     sesion.flush()
     return len(sesion.scalars(select(Alerta.id_alerta).where(Alerta.estado == "ABIERTA")).all())
 
@@ -122,7 +124,7 @@ def listar(sesion: Session, usuario: Any) -> list[AlertaVisible]:
     return visibles
 
 
-def cerrar(sesion: Session, id_alerta: int, accion: str, usuario: Any) -> Alerta:
+def cerrar(sesion: Session, id_alerta: int, accion: str, usuario: Any, ip: Optional[str] = None) -> Alerta:
     """HU-13.5: registra quien la cerro, cuando y la accion realizada."""
     alerta = sesion.get(Alerta, id_alerta)
     if alerta is None:
@@ -136,5 +138,6 @@ def cerrar(sesion: Session, id_alerta: int, accion: str, usuario: Any) -> Alerta
     alerta.id_usuario_cierre = usuario.id
     alerta.fecha_cierre = datetime.now(timezone.utc)
     alerta.accion_realizada = accion
+    auditar(sesion, id_usuario=usuario.id, accion="ALERTA_CERRADA", recurso=f"alerta:{alerta.id_alerta}", ip=ip, resultado="EXITO")
     sesion.flush()
     return alerta

@@ -111,6 +111,8 @@ try:
             regla(f"{NOMBRE_ALERTA.get(alerta['tipo_alerta'], alerta['tipo_alerta'])} · {alerta['mensaje']}", COLOR_ALERTA.get(alerta["tipo_alerta"], "info"))
         if not abiertas:
             st.caption("No hay alertas abiertas.")
+        else:
+            st.caption("Se cierran en la pantalla Alertas, con un usuario del área que las resuelve.")
         if rol_actual() == "ADMIN" and st.button("Ejecutar control ahora"):
             codigo, cuerpo = post("/alertas/ejecutar-control")
             if codigo == 200:

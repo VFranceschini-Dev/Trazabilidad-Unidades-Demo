@@ -45,6 +45,10 @@ class Settings(BaseSettings):
     # Tareas programadas: sincronizacion con el DMS y control diario de alertas a esta hora local
     planificador_activo: bool = True
     hora_control_alertas: int = 7
+    # Evento POSICION: se revisa cada tanto y se registra si la unidad se movio o paso el tiempo maximo
+    posiciones_cada_minutos: int = 15
+    posicion_metros_minimos: int = 500
+    posicion_horas_maximas: int = 6
 
     cors_origenes: list[str] = ["https://localhost", "http://localhost:8501"]
 

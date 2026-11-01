@@ -215,9 +215,9 @@ def listar_alertas(
 
 @router.post("/alertas/ejecutar-control")
 def ejecutar_control(
-    usuario: Any = Depends(requerir_rol(Rol.ADMIN.value)), sesion: Session = Depends(get_session)
+    request: Request, usuario: Any = Depends(requerir_rol(Rol.ADMIN.value)), sesion: Session = Depends(get_session)
 ) -> dict[str, int]:
-    abiertas = control_alertas.ejecutar_control(sesion)
+    abiertas = control_alertas.ejecutar_control(sesion, usuario, auditoria.ip_desde_request(request))
     sesion.commit()
     return {"alertas_abiertas": abiertas}
 
@@ -226,9 +226,10 @@ def ejecutar_control(
 def cerrar_alerta(
     id_alerta: int,
     datos: CerrarAlertaIn,
+    request: Request,
     usuario: Any = Depends(requerir_rol(*(r.value for r in ROLES_TABLERO))),
     sesion: Session = Depends(get_session),
 ) -> dict[str, str]:
-    control_alertas.cerrar(sesion, id_alerta, datos.accion, usuario)
+    control_alertas.cerrar(sesion, id_alerta, datos.accion, usuario, auditoria.ip_desde_request(request))
     sesion.commit()
     return {"estado": "CERRADA"}

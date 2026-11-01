@@ -45,7 +45,8 @@ def validar_carga_diferida(sesion: Session, id_unidad: int | None, fecha_hora: O
     if id_unidad is not None:
         ultimo = sesion.scalar(
             select(EventoUnidad.fecha_hora)
-            .where(EventoUnidad.id_unidad == id_unidad)
+            # Una posicion informativa no impide cargar una operacion anterior
+            .where(EventoUnidad.id_unidad == id_unidad, EventoUnidad.tipo_evento != estados.TipoEvento.POSICION.value)
             .order_by(EventoUnidad.fecha_hora.desc())
             .limit(1)
         )

@@ -120,6 +120,8 @@ try:
                     st.rerun()
                 st.error(detalle_error(cuerpo))
             st.caption("Al cerrarla queda registrado quién la cerró y en qué fecha y hora.")
+    elif abiertas:
+        st.caption("Estas alertas las cierra el área que las resuelve: Marketing y Ventas, Posventa o Administración.")
 
     with st.container(border=True):
         titulo_seccion("Cerradas recientemente")

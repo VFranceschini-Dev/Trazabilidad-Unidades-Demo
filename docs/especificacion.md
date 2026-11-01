@@ -306,4 +306,5 @@ Prefijo `/api/v1`, documentación en `/api/v1/docs`. Toda ruta exige token y rol
 
 Servicio `traccar` (web 8082, OsmAnd 5055). El adaptador `TraccarPosiciones` consulta la última posición y la
 posición más cercana a un instante (±15 minutos), y guarda la última en `posicion_cache` para responder cuando Traccar
-no está disponible. Activá ahora la comparación de posición en la sugerencia de HU-10.
+no está disponible. Activá ahora la comparación de posición en la sugerencia de HU-10. Cada 15 minutos, una tarea
+registra el evento `POSICION` si la posición es nueva y la unidad se movió al menos 500 m o pasaron 6 horas.

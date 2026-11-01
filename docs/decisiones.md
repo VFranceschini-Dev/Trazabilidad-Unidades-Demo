@@ -272,8 +272,21 @@ que no se puede comparar.
 ### Simulador en lugar de rastreadores
 
 El TFG presupuesta rastreadores Teltonika FMC920; la demo usa `scripts/simular_gps.py` por OsmAnd, como
-pide el prompt. Las posiciones no generan eventos POSICION en el historial, para no llenarlo: se consultan
-a Traccar y la ultima se guarda en `posicion_cache`. La ficha se actualiza al abrirla.
+pide el prompt. La ficha consulta a Traccar al abrirse y la ultima posicion se guarda en `posicion_cache`.
+
+### Evento POSICION en el historial
+
+El TFG guarda la posicion informada en el mismo registro de eventos que el resto del historial, sin fijar la
+frecuencia. Una tarea revisa las unidades cada 15 minutos y registra el evento solo si la posicion es nueva y la
+unidad se movio al menos 500 m o pasaron 6 horas desde el ultimo evento; asi el historial, que no se puede borrar,
+no se llena. Los valores son propios y configurables. El evento lleva la fecha del rastreador, no cuenta como carga
+diferida y no impide cargar una operacion anterior a esa posicion.
+
+### IP de origen en la auditoria
+
+El TFG registra la IP de cada operacion. Nginx sobrescribe `X-Forwarded-For` con la IP real y Streamlit la reenvia
+a la API, que descarta lo que no sea una IP. En modo desarrollo (`localhost:8501`) no hay Nginx, por lo que la
+auditoria muestra la IP interna del contenedor web. Cerrar una alerta y ejecutar el control tambien se auditan.
 
 ### P10 y diferencias con las referencias
 

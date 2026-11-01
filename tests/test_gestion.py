@@ -17,9 +17,10 @@ from app.identidad.models import Rol, Usuario
 from app.infracciones.models import Infraccion
 from app.integraciones import traccar
 from app.integraciones.traccar import ErrorTraccar, Posicion, TraccarPosiciones, describir_para_acta, localidad_cercana
-from app.tablas_generales.models import Alerta
+from app.tablas_generales.models import Alerta, Auditoria
 from app.unidades import ciclo
-from app.unidades.models import PosicionCache, UnidadDemo
+from app.unidades.models import EventoUnidad, PosicionCache, UnidadDemo
+from app.unidades.service import validar_carga_diferida
 
 CLAVE = "Demo-Pruebas-2026!"
 AR = ZoneInfo("America/Argentina/Buenos_Aires")
@@ -156,6 +157,72 @@ def test_posicion_atrasada_no_pisa_la_cache(sesion, base, client, mkt) -> None:
     ciclo.ubicacion(sesion, unidad, _Falso(Posicion(*RESISTENCIA, reciente)))
     ciclo.ubicacion(sesion, unidad, _Falso(Posicion(*FORMOSA, reciente - timedelta(days=1))))
     assert sesion.get(PosicionCache, unidad.id).latitud == RESISTENCIA[0]
+
+
+def _unidad_con_dispositivo(sesion: Any, client: Any, cab: dict[str, str]) -> UnidadDemo:
+    unidad = sesion.get(UnidadDemo, _alta(client, cab)["id"])
+    unidad.id_dispositivo_traccar = 1000 + next(_contador)
+    sesion.commit()
+    return unidad
+
+
+def _posiciones(sesion: Any, unidad: UnidadDemo) -> list[EventoUnidad]:
+    sesion.expire_all()
+    return list(
+        sesion.scalars(
+            select(EventoUnidad)
+            .where(EventoUnidad.id_unidad == unidad.id, EventoUnidad.tipo_evento == "POSICION")
+            .order_by(EventoUnidad.fecha_hora)
+        )
+    )
+
+
+def test_posicion_queda_en_el_historial_sin_ser_carga_diferida(sesion, client, mkt) -> None:
+    unidad = _unidad_con_dispositivo(sesion, client, mkt)
+    momento = datetime(2026, 10, 1, 12, tzinfo=timezone.utc)
+    ciclo.registrar_posiciones(sesion, _Falso(Posicion(*RESISTENCIA, momento)))
+    sesion.commit()
+    [evento] = _posiciones(sesion, unidad)
+    assert (evento.origen, evento.fecha_hora, evento.carga_diferida) == ("TRACCAR", momento, False)
+    assert (evento.estado_nuevo, evento.datos["localidad"]) == (unidad.estado_actual, "Resistencia")
+
+
+def test_posicion_solo_se_registra_si_es_nueva_y_hay_movimiento_o_tiempo(sesion, client, mkt) -> None:
+    unidad = _unidad_con_dispositivo(sesion, client, mkt)
+    momento = datetime(2026, 10, 1, 12, tzinfo=timezone.utc)
+    lat, lon = RESISTENCIA
+
+    def registrar(latitud: float, longitud: float, cuando: datetime) -> int:
+        ciclo.registrar_posiciones(sesion, _Falso(Posicion(latitud, longitud, cuando)))
+        sesion.commit()
+        return len(_posiciones(sesion, unidad))
+
+    assert registrar(lat, lon, momento) == 1
+    assert registrar(lat, lon, momento) == 1  # la misma posicion no se duplica
+    assert registrar(FORMOSA[0], FORMOSA[1], momento - timedelta(hours=1)) == 1  # atrasada
+    assert registrar(lat + 0.001, lon, momento + timedelta(minutes=15)) == 1  # unos 110 m
+    assert registrar(lat + 0.01, lon, momento + timedelta(minutes=30)) == 2  # mas de 1 km
+    assert registrar(lat + 0.01, lon, momento + timedelta(hours=7)) == 3  # quieta, pero paso el tiempo maximo
+
+
+def test_posicion_sin_datos_traccar_caido_y_unidad_de_baja(sesion, client, mkt) -> None:
+    unidad = _unidad_con_dispositivo(sesion, client, mkt)
+    ciclo.registrar_posiciones(sesion, _Falso(None))
+    ciclo.registrar_posiciones(sesion, _Falso(error=True))
+    assert _posiciones(sesion, unidad) == []
+    unidad.estado_actual = "BAJA"
+    sesion.commit()
+    ciclo.registrar_posiciones(sesion, _Falso(Posicion(*RESISTENCIA, datetime(2026, 10, 1, tzinfo=timezone.utc))))
+    sesion.commit()
+    assert _posiciones(sesion, unidad) == []
+
+
+def test_posicion_no_impide_cargar_una_operacion_anterior(sesion, client, mkt) -> None:
+    unidad = _unidad_con_dispositivo(sesion, client, mkt)
+    carga = datetime.now(timezone.utc)  # posterior al alta, anterior a la posicion
+    ciclo.registrar_posiciones(sesion, _Falso(Posicion(*RESISTENCIA, carga + timedelta(hours=1))))
+    sesion.commit()
+    assert validar_carga_diferida(sesion, unidad.id, carga) == carga
 
 
 def test_dispositivo_sin_posiciones(sesion, client, mkt) -> None:
@@ -402,6 +469,45 @@ def test_asesor_sin_alertas_y_control_solo_admin(client, sesion, hash_pruebas, m
     admin, _ = _usuario(client, sesion, hash_pruebas, Rol.ADMIN)
     assert client.post("/api/v1/alertas/ejecutar-control", headers=admin).status_code == 200
     assert client.get("/api/v1/alertas", headers=admin).json()["ultimo_control"] is not None
+
+
+def _ultima_auditoria(fabrica_sesion: Any, accion: str) -> Auditoria:
+    with fabrica_sesion() as ses:
+        return ses.scalars(select(Auditoria).where(Auditoria.accion == accion).order_by(Auditoria.id.desc())).first()
+
+
+def test_control_y_cierre_de_alerta_quedan_auditados_con_la_ip(client, sesion, hash_pruebas, fabrica_sesion) -> None:
+    admin, administrador = _usuario(client, sesion, hash_pruebas, Rol.ADMIN)
+    r = client.post("/api/v1/alertas/ejecutar-control", headers={**admin, "X-Forwarded-For": "203.0.113.7"})
+    assert r.status_code == 200, r.text
+    fila = _ultima_auditoria(fabrica_sesion, "CONTROL_ALERTAS")
+    assert (fila.id_usuario, fila.ip) == (administrador.id, "203.0.113.7")
+
+    cab, usuario = _usuario(client, sesion, hash_pruebas, Rol.RESP_MKT_VENTAS)
+    unidad = _alta(client, cab)
+    with fabrica_sesion() as ses:
+        alertas.generar(ses, "SERVICE_PROXIMO", "x", id_unidad=unidad["id"])
+        ses.commit()
+    alerta = next(a for a in client.get("/api/v1/alertas", headers=cab).json()["alertas"] if a["id_unidad"] == unidad["id"])
+    r = client.post(
+        f"/api/v1/alertas/{alerta['id_alerta']}/cerrar", json={"accion": "Revisada"}, headers={**cab, "X-Forwarded-For": "203.0.113.8"}
+    )
+    assert r.status_code == 200, r.text
+    fila = _ultima_auditoria(fabrica_sesion, "ALERTA_CERRADA")
+    assert (fila.id_usuario, fila.recurso, fila.ip) == (usuario.id, f"alerta:{alerta['id_alerta']}", "203.0.113.8")
+
+
+def test_control_programado_se_audita_sin_usuario(sesion, fabrica_sesion, base) -> None:
+    control_alertas.ejecutar_control(sesion)
+    sesion.commit()
+    fila = _ultima_auditoria(fabrica_sesion, "CONTROL_ALERTAS")
+    assert (fila.id_usuario, fila.ip) == (None, None)
+
+
+def test_ip_invalida_en_la_cabecera_se_descarta(client, sesion, hash_pruebas, fabrica_sesion) -> None:
+    admin, _ = _usuario(client, sesion, hash_pruebas, Rol.ADMIN)
+    client.post("/api/v1/alertas/ejecutar-control", headers={**admin, "X-Forwarded-For": "<script>"})
+    assert _ultima_auditoria(fabrica_sesion, "CONTROL_ALERTAS").ip != "<script>"
 
 
 def test_alerta_inexistente(client, mkt) -> None:

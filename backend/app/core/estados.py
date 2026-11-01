@@ -113,6 +113,7 @@ def transicionar(
     datos: dict[str, Any] | None = None,
     fecha_hora: datetime | None = None,
     precondiciones: tuple[str, ...] = (),
+    carga_diferida: bool | None = None,
 ) -> Any:
     """Aplica una transicion completa en la transaccion activa de `sesion`.
 
@@ -164,7 +165,8 @@ def transicionar(
         fecha_hora=instante,
         id_usuario=getattr(usuario, "id", None),
         origen=origen.value,
-        carga_diferida=fecha_hora is not None,
+        # Una posicion trae la fecha del rastreador sin ser una carga diferida de una persona
+        carga_diferida=fecha_hora is not None if carga_diferida is None else carga_diferida,
         datos=datos or {},
     )
     sesion.add(fila_evento)

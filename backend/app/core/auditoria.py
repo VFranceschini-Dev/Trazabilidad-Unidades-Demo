@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from ipaddress import ip_address
 from typing import Any
 
 from sqlalchemy.orm import Session
@@ -32,10 +33,14 @@ def registrar(
 
 
 def ip_desde_request(request: Any) -> str | None:
-    """IP real considerando el proxy inverso Nginx."""
+    """IP real: Nginx sobrescribe la cabecera y Streamlit la reenvia; un valor que no es IP se descarta."""
     if request is None:
         return None
     cabecera = request.headers.get("x-forwarded-for")
     if cabecera:
-        return cabecera.split(",")[0].strip()
+        candidata = cabecera.split(",")[0].strip()
+        try:
+            return str(ip_address(candidata))
+        except ValueError:
+            pass
     return request.client.host if request.client else None

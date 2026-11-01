@@ -163,6 +163,7 @@ def recuperar(sesion: Session, correo: str, ip: Optional[str]) -> Optional[tuple
         "Restablecer contraseña — Parque Demo",
         f"Para elegir una contraseña nueva, abra este enlace:\n\n{settings.url_publica}/?restablecer={token}\n\n"
         f"Vence a los {settings.validez_enlace_minutos} minutos y se puede usar una sola vez. "
+        "Si pidió más de un enlace, solo vale el del último correo. "
         "Si usted no lo pidió, ignore este mensaje: su contraseña no cambió.",
     )
 
@@ -180,7 +181,7 @@ def restablecer(sesion: Session, token: str, clave_nueva: str, ip: Optional[str]
         sesion.commit()
         raise ErrorDominio(
             codigo="ENLACE_INVALIDO",
-            mensaje="El enlace no es válido o venció. Solicite uno nuevo.",
+            mensaje="El enlace no es válido o venció. Solicite uno nuevo y use el último correo recibido.",
             estado_http=400,
         )
     seguridad.validar_politica_clave(clave_nueva, correo=usuario.correo, nombre=usuario.nombre)
