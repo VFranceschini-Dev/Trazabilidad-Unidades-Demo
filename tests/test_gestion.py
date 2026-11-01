@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import itertools
+import sys
 from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -11,6 +13,7 @@ import httpx
 import pytest
 from sqlalchemy import select
 
+from app.comercial.models import UsoComercial
 from app.core import alertas, control_alertas
 from app.core.config import settings
 from app.identidad.models import Rol, Usuario
@@ -157,6 +160,58 @@ def test_posicion_atrasada_no_pisa_la_cache(sesion, base, client, mkt) -> None:
     ciclo.ubicacion(sesion, unidad, _Falso(Posicion(*RESISTENCIA, reciente)))
     ciclo.ubicacion(sesion, unidad, _Falso(Posicion(*FORMOSA, reciente - timedelta(days=1))))
     assert sesion.get(PosicionCache, unidad.id).latitud == RESISTENCIA[0]
+
+
+def _test_drive_mas_reciente(sesion: Any, client: Any, mkt: dict[str, str], usuario: Usuario, dias: int) -> tuple[UnidadDemo, UsoComercial]:
+    """Con fecha futura, para ser el ultimo aunque otras pruebas hayan registrado usos."""
+    unidad = _unidad_con_dispositivo(sesion, client, mkt)
+    salida = datetime.now(timezone.utc) + timedelta(days=dias)
+    uso = UsoComercial(
+        id_unidad=unidad.id, tipo_uso="TEST_DRIVE", id_usuario=usuario.id, fecha_hora_salida=salida,
+        fecha_hora_regreso=salida + timedelta(hours=1), km_salida=1000, km_regreso=1010,
+    )
+    sesion.add(uso)
+    sesion.commit()
+    return unidad, uso
+
+
+def test_acta_del_guion_sale_del_ultimo_test_drive_y_de_su_posicion(client, sesion, hash_pruebas, fabrica_sesion, monkeypatch, mkt) -> None:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    from generar_actas import test_drive_del_guion
+
+    monkeypatch.setattr("app.core.db.SessionLocal", fabrica_sesion)
+    _, usuario = _usuario(client, sesion, hash_pruebas, Rol.ASESOR)
+    unidad, uso = _test_drive_mas_reciente(sesion, client, mkt, usuario, 400)
+    pedidos = []
+
+    def posicion(dispositivo: int, instante: datetime) -> Posicion:
+        pedidos.append((dispositivo, instante))
+        return Posicion(*FORMOSA, instante)
+
+    monkeypatch.setattr(traccar, "posicion_cercana", posicion)
+    acta = test_drive_del_guion()
+    assert (acta.nro_acta, acta.patente) == (f"2026-2{uso.id_uso:05d}", unidad.patente)
+    assert (acta.jurisdiccion, acta.lugar) == ("Municipalidad de Formosa", "Av. San Martin 1200, Formosa")
+    assert uso.fecha_hora_salida <= acta.momento <= uso.fecha_hora_regreso
+    assert pedidos == [(unidad.id_dispositivo_traccar, acta.momento)]
+    assert describir_para_acta(Posicion(*FORMOSA, acta.momento), acta.jurisdiccion).endswith("(coincide)")
+
+    # Un test drive nuevo genera un acta nueva: con el mismo numero, la ingesta la descartaria
+    _, nuevo = _test_drive_mas_reciente(sesion, client, mkt, usuario, 401)
+    assert test_drive_del_guion().nro_acta == f"2026-2{nuevo.id_uso:05d}" != acta.nro_acta
+
+
+def test_acta_del_guion_sin_posicion_y_localidad_sin_acentos(client, sesion, hash_pruebas, fabrica_sesion, monkeypatch, mkt) -> None:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    from generar_actas import test_drive_del_guion
+
+    monkeypatch.setattr("app.core.db.SessionLocal", fabrica_sesion)
+    _, usuario = _usuario(client, sesion, hash_pruebas, Rol.ASESOR)
+    _test_drive_mas_reciente(sesion, client, mkt, usuario, 402)
+    monkeypatch.setattr(traccar, "posicion_cercana", lambda _dispositivo, _instante: None)
+    assert test_drive_del_guion().jurisdiccion == "Municipalidad de Resistencia"
+    monkeypatch.setattr(traccar, "posicion_cercana", lambda _dispositivo, instante: Posicion(-26.78, -60.44, instante))
+    assert test_drive_del_guion().jurisdiccion == "Municipalidad de Saenz Pena"
 
 
 def _unidad_con_dispositivo(sesion: Any, client: Any, cab: dict[str, str]) -> UnidadDemo:

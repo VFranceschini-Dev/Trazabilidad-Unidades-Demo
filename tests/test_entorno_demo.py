@@ -4,11 +4,14 @@ de operaciones de unidades con IP."""
 from __future__ import annotations
 
 import itertools
+import os
+import subprocess
 import sys
 from pathlib import Path
 
 import pytest
-from sqlalchemy import select
+from conftest import BACKEND_DIR, DUENO, DUENO_CLAVE, HOST, URL_MANTENIMIENTO
+from sqlalchemy import create_engine, select, text
 
 from app.core import seguridad
 from app.core.config import settings
@@ -54,6 +57,32 @@ def test_semilla_se_niega_a_correr_en_produccion(monkeypatch, fabrica_sesion, ba
         seed.sembrar()
     with fabrica_sesion() as ses:
         assert len(ses.scalars(select(Usuario)).all()) == antes
+
+
+def test_semilla_deja_las_alertas_de_gestion_abiertas(tmp_path) -> None:
+    """En una base propia: sus legajos chocarian con los usuarios de las demas pruebas."""
+    nombre = "demo_unidades_semilla"
+    mantenimiento = create_engine(URL_MANTENIMIENTO, isolation_level="AUTOCOMMIT")
+    with mantenimiento.connect() as conn:
+        conn.execute(text(f"DROP DATABASE IF EXISTS {nombre} WITH (FORCE)"))
+        conn.execute(text(f"CREATE DATABASE {nombre}"))
+    url = f"postgresql+psycopg://{DUENO}:{DUENO_CLAVE}@{HOST}:5432/{nombre}"
+    entorno = dict(os.environ, DATABASE_URL=url, DATABASE_URL_MIGRACIONES=url, ENTORNO="demo", ACTAS_DIR=str(tmp_path))
+    semilla = Path(__file__).resolve().parents[1] / "scripts" / "seed.py"
+    try:
+        subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], cwd=BACKEND_DIR, env=entorno, check=True)
+        subprocess.run([sys.executable, str(semilla)], env=entorno, check=True)
+        motor = create_engine(url)
+        with motor.connect() as conn:
+            control = conn.scalar(text("SELECT valor FROM parametro WHERE clave = 'ultimo_control_alertas'"))
+            abiertas = set(conn.scalars(text("SELECT tipo_alerta FROM alerta WHERE estado = 'ABIERTA'")))
+        motor.dispose()
+    finally:
+        with mantenimiento.connect() as conn:
+            conn.execute(text(f"DROP DATABASE IF EXISTS {nombre} WITH (FORCE)"))
+        mantenimiento.dispose()
+    assert control is not None
+    assert {"ROTACION_VENCIDA", "SERVICE_PROXIMO", "PRESTAMO_DEMORADO", "MULTA_POR_VENCER"} <= abiertas
 
 
 def test_entorno_por_defecto_es_produccion() -> None:

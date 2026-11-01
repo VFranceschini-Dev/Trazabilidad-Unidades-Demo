@@ -109,7 +109,7 @@ def _router_salud() -> APIRouter:
                 sesion.execute(text("SELECT 1"))
         except Exception:
             estado_db = "caido"
-        return {"estado": "ok" if estado_db == "ok" else "degradado", "base": estado_db, "etapa": 4}
+        return {"estado": "ok" if estado_db == "ok" else "degradado", "base": estado_db, "etapa": 5}
 
     return r
 

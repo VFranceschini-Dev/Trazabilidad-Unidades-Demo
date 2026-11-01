@@ -321,6 +321,19 @@ def test_hu06_2_devolucion_con_danos_genera_alerta(client, posventa, fabrica_ses
     assert "Rayón en paragolpes" in alerta.mensaje
 
 
+def test_segunda_devolucion_con_danos_no_borra_la_primera(client, posventa, fabrica_sesion) -> None:
+    def devolver(km: int, danos: str) -> None:
+        prestamo = _entrega(client, posventa, km_entrega=km).json()
+        r = _devolucion(client, posventa, prestamo["id_prestamo"], km_devolucion=km + 100, con_danos=True, estado_devolucion=danos)
+        assert r.status_code == 200, r.text
+
+    devolver(1000, "Rayón en paragolpes")
+    devolver(1100, "Espejo roto")
+    with fabrica_sesion() as ses:
+        alerta = ses.scalars(select(Alerta).where(Alerta.id_unidad == posventa["unidad"]["id"])).one()
+    assert "Rayón en paragolpes" in alerta.mensaje and "Espejo roto" in alerta.mensaje
+
+
 def test_devolucion_sin_danos_no_genera_alerta(client, posventa, fabrica_sesion) -> None:
     prestamo = _entrega(client, posventa).json()
     _devolucion(client, posventa, prestamo["id_prestamo"])

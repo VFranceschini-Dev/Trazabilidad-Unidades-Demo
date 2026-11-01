@@ -34,9 +34,11 @@ hay que detenerla antes. Todas las copias comparten el nombre de proyecto de `.e
 Otros objetivos del Makefile: `up`, `down`, `reset` (borra volúmenes), `seed`, `actas`, `gps`,
 `correo`, `test`, `capturas`, `paquete`, `logs`.
 
-## Usuarios de demo (solo con `ENTORNO=demo`; claves configurables con `DEMO_CLAVE_*`)
+## Usuarios de prueba (solo para la demo)
 
-Ninguna de estas cuentas exige cambiar la contraseña al primer ingreso (ver `docs/decisiones.md`).
+**No deben usarse en una instalación real.** Existen solo con `ENTORNO=demo`: en producción
+(`ENTORNO=produccion`) la semilla no corre y estas cuentas no pueden ingresar. Las claves se configuran con
+`DEMO_CLAVE_*`. Ninguna exige cambiar la contraseña al primer ingreso (ver `docs/decisiones.md`).
 
 | Rol | Correo | Contraseña |
 | --- | --- | --- |
@@ -68,7 +70,7 @@ sobre esa tabla; el rol dueño (`demo_migraciones`) ejecuta las migraciones.
 - **Etapa 2 — operación diaria:** ✅ usos comerciales, préstamos por garantía, pantallas P5 y P7.
 - **Etapa 3 — circuito de infracciones:** ✅ correo, n8n, lectura de actas, bandeja y pantalla P6.
 - **Etapa 4 — ubicación, tablero y alertas:** ✅ Traccar con simulador, pantallas P2, P9 y P10, y mapa en P3.
-- Etapa 5: empaquetado final.
+- **Etapa 5 — empaquetado y documentación:** en curso. Puesta en marcha en Windows y guion (`docs/guion_demo.md`) listos; faltan capturas, navegación, texto para el TFG y paquete.
 
 ## Desarrollo
 
@@ -100,7 +102,8 @@ docker compose exec -T api python /srv/scripts/generar_actas.py
 docker compose exec -T api python /srv/scripts/enviar_actas.py
 ```
 
-n8n las lee en unos minutos (las escaneadas son las últimas) y quedan en **Infracciones** (usuario de Administración). Un acta
+n8n las lee en unos minutos y quedan en **Infracciones** (usuario de Administración). Las escaneadas son las
+últimas: con poca CPU o memoria asignada a Docker, o si se reenvían enseguida, pueden demorar bastante más. Un acta
 repite su número y no se duplica; otra es ilegible y queda para carga manual.
 
 ## Correo de la demo

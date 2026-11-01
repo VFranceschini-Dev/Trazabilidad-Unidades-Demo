@@ -192,6 +192,7 @@ def registrar_devolucion(
             "DEVOLUCION_CON_DANOS",
             f"Devolución con daños de {unidad.patente}: {estado_devolucion}",
             id_unidad=unidad.id,
+            acumular=True,
         )
     sesion.flush()
     auditar(sesion, id_usuario=usuario.id, accion="PRESTAMO_DEVOLUCION", recurso=f"unidad:{unidad.id}", ip=ip, resultado="EXITO")

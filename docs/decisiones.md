@@ -338,9 +338,14 @@ vuelve a leer todas las actas: las repetidas no se duplican y la ilegible suma u
 
 La semilla ejecuta el primer control, porque las alertas de gestion no aparecerian hasta las 07:00 del dia siguiente.
 El guion presta AN014OP porque AK011LM ya tiene abierta una alerta de danos de la semilla: una alerta abierta del
-mismo tipo y unidad se actualiza en lugar de duplicarse y conserva su fecha.
+mismo tipo y unidad no se duplica y conserva su fecha. En los danos, el texto nuevo se agrega al anterior hasta el
+limite de 200 caracteres del mensaje, porque cada devolucion es un hecho distinto; el detalle completo queda en el
+prestamo.
 
 ### Pendiente observado: error transitorio en la ingesta
 
-En una corrida, una ingesta simultanea de actas devolvio 500 (`cannot adapt type 'date'`, de psycopg). El correo se
-volvio a procesar y el acta entro en el reintento, sin perderse. No se reprodujo ni se corrigio.
+En una corrida, una ingesta simultanea de actas devolvio 500 (`cannot adapt type 'date'`, de psycopg 3.2.1) y el acta
+entro poco despues. El flujo de n8n reintenta el envio hasta 3 veces, cada 5 segundos, y la ingesta no duplica un
+numero ya registrado. Se intento reproducirlo con 100 procesos nuevos de 8 hilos, solo con consultas de lectura, sin
+ningun fallo, por lo que no se aplico una correccion a ciegas. Si fallaran los 3 intentos, el correo ya quedaria leido
+y habria que reenviar el acta.
