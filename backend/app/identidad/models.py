@@ -46,6 +46,7 @@ class Usuario(Base):
     # Va en el token: al restablecer la clave se incrementa y se cierran todas las sesiones
     version_sesion: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     clave_cambiada_en: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    tema: Mapped[str] = mapped_column(String(10), default="claro", server_default="claro")
 
 
 class TokenRecuperacion(Base):

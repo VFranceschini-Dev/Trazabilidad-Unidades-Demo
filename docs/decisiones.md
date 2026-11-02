@@ -342,6 +342,35 @@ mismo tipo y unidad no se duplica y conserva su fecha. En los danos, el texto nu
 limite de 200 caracteres del mensaje, porque cada devolucion es un hecho distinto; el detalle completo queda en el
 prestamo.
 
+### Paleta y modo oscuro
+
+A pedido de la autora, la paleta deja el azul marino de las referencias por celestes y azules mas vivos, al estilo de
+Figma: es la unica diferencia de color buscada con las referencias, que siguen rigiendo el contenido y la disposicion.
+Se agrega un selector claro/oscuro, que no esta en el TFG. La eleccion se guarda en `usuario.tema`, sin auditar porque no
+es una operacion de negocio, y vuelve al ingresar. Lo elegido en la pantalla de ingreso gana sobre lo guardado y se
+guarda al entrar; al cerrar sesion, la pantalla de ingreso conserva la apariencia. El modo oscuro usa grises. El fondo
+del mapa lo da Mapbox y queda claro en los dos modos. Los colores se definen como variables en `TEMAS` (`ui.py`).
+
+### Diferencias finales de P1 a P10 con las referencias
+
+Comparadas las capturas con `referencia_pantallas/`, quedan estas diferencias a proposito. Las anteriores de estas notas
+que anunciaban un agregado en una etapa siguiente se resolvieron como dice aqui.
+
+- **Todas:** paleta propia (ver arriba), selector de modo, y el usuario y "Cerrar sesion" van a continuacion del menu, no
+  al pie: Streamlit no permite fijarlos abajo sin alterar la barra lateral. "Reportes" no se construye: no tiene historia.
+- **P1:** suma la recuperacion de contraseña y el aviso de datos ficticios.
+- **P2 y P9:** el Administrador del sistema ve "Ejecutar control ahora" en la cabecera. P2 muestra tambien en service y en
+  venta.
+- **P3:** el historial y los botones responden al estado real de la unidad; el mapa usa el fondo de Mapbox.
+- **P5:** la fecha es la del momento, salvo que se elija "Registrar con otra fecha y hora", y se agregan el nombre de un
+  cliente nuevo y la pestaña de prestamos activos.
+- **P6:** suma la bandeja de actas arriba. Muestra los datos a validar y, una vez confirmados, el responsable sugerido: no
+  ambas cosas a la vez como la referencia.
+- **P7:** se sale con la fecha del momento, salvo carga diferida, y cliente y telefono van en dos campos.
+- **P8:** sin busqueda en el DMS ni dispositivo Traccar: las unidades del DMS entran por la sincronizacion y el dispositivo
+  lo asigna `scripts/simular_gps.py`. Una unidad cargada a mano no tiene posicion hasta tener dispositivo.
+- **P10:** el estado de las actas va en texto, sin chip.
+
 ### Pendiente observado: error transitorio en la ingesta
 
 En una corrida, una ingesta simultanea de actas devolvio 500 (`cannot adapt type 'date'`, de psycopg 3.2.1) y el acta

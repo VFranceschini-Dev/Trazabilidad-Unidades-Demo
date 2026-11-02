@@ -38,7 +38,7 @@ _FECHA_HORA = re.compile(
     rf"({_DIA})\s*[,-]?\s*(?:Hora\s*[:.]?\s*)?(\d{{2}}[:.]\d{{2}})",
     re.I,
 )
-_JURISDICCION = re.compile(r"Jurisdicci[oó]n\s*[:.]\s*([^\n]{3,80})", re.I)
+_JURISDICCION = re.compile(r"urisdicci[oó]n\s*[:.]\s*([^\n]{3,80})", re.I)  # el OCR puede confundir la J con "]"
 _LUGAR = re.compile(r"Lugar\s*[:.]\s*([^\n]{3,80})", re.I)
 _MONTO = re.compile(r"(?:Importe(?:\s+de\s+la\s+multa)?|Monto)\s*[:.]?\s*\$?\s*(\d{1,3}(?:\.\d{3})*,\d{2})", re.I)
 _VENCIMIENTO = re.compile(rf"(?:Fecha\s+de\s+)?vencimiento[^\d\n]{{0,30}}\s*({_DIA})", re.I)

@@ -10,7 +10,31 @@ from zoneinfo import ZoneInfo
 
 import streamlit as st
 
-from cliente_api import get, post
+from cliente_api import get, post, put
+
+# Celestes y azules vivos. Los textos sobre cada fondo mantienen contraste legible.
+TEMAS = {
+    "claro": {
+        "fondo": "#FFFFFF", "superficie": "#FFFFFF", "barra": "#EDF6FF", "borde": "#D3E4F7", "sombra": "rgba(10,76,180,.08)",
+        "texto": "#0B1F3A", "suave": "#4F6585", "titulo": "#0A4FCC",
+        "primario": "#0A6CFF", "primario-hover": "#0857D1", "sobre-primario": "#FFFFFF", "acento": "#0A9BE0", "foco": "rgba(24,182,246,.3)",
+        "activo-fondo": "#D6ECFF", "activo-texto": "#0A4FCC", "tabla-cabecera": "#EAF4FF",
+        "campo": "#FFFFFF", "campo-borde": "#B7CEEA", "campo-off": "#EFF5FC",
+        "verde": "#0E7C47", "verde-fondo": "#E1F7EC", "ambar": "#8F6400", "ambar-fondo": "#FFF4D6",
+        "azul": "#0A4FCC", "azul-fondo": "#E0F0FF", "violeta": "#5A32C8", "violeta-fondo": "#EEE9FF",
+        "gris": "#4F6585", "gris-fondo": "#E9EEF5", "rojo": "#C4261D", "rojo-fondo": "#FDE7E5",
+    },
+    "oscuro": {
+        "fondo": "#1F2228", "superficie": "#2A2E36", "barra": "#25282F", "borde": "#3F4550", "sombra": "rgba(0,0,0,.25)",
+        "texto": "#F0F3F8", "suave": "#B4BBC8", "titulo": "#6CC4FF",
+        "primario": "#1A73F0", "primario-hover": "#3A8BFF", "sobre-primario": "#FFFFFF", "acento": "#38C6FF", "foco": "rgba(56,198,255,.3)",
+        "activo-fondo": "#1D4374", "activo-texto": "#A8DCFF", "tabla-cabecera": "#343943",
+        "campo": "#23262D", "campo-borde": "#535A67", "campo-off": "#333742",
+        "verde": "#4ADE9B", "verde-fondo": "#1E3B2D", "ambar": "#FFCE5C", "ambar-fondo": "#42361A",
+        "azul": "#7CC8FF", "azul-fondo": "#1F3B57", "violeta": "#B9A5FF", "violeta-fondo": "#352F57",
+        "gris": "#B4BBC8", "gris-fondo": "#3A3F4A", "rojo": "#FF8A80", "rojo-fondo": "#4A2527",
+    },
+}
 
 ESTILOS_RUTA = Path(__file__).resolve().parent.parent / "estilos.css"
 RECURSOS = Path(__file__).resolve().parent.parent / "recursos"
@@ -81,9 +105,30 @@ CHIPS = {
 }
 
 
+def tema_actual() -> str:
+    return "oscuro" if st.session_state.get("tema") == "oscuro" else "claro"
+
+
 def inyectar_estilos() -> None:
     if ESTILOS_RUTA.exists():
-        st.markdown(f"<style>{ESTILOS_RUTA.read_text(encoding='utf-8')}</style>", unsafe_allow_html=True)
+        variables = ";".join(f"--{nombre}:{valor}" for nombre, valor in TEMAS[tema_actual()].items())
+        st.markdown(
+            f"<style>:root{{{variables}}}{ESTILOS_RUTA.read_text(encoding='utf-8')}</style>", unsafe_allow_html=True
+        )
+
+
+def _al_cambiar_tema() -> None:
+    """Corre antes de redibujar: la pagina ya sale con el tema nuevo. Sin sesion, se guarda al ingresar."""
+    tema = "oscuro" if st.session_state["interruptor_tema"] else "claro"
+    st.session_state["tema"] = tema
+    if st.session_state.get("token"):
+        put("/yo/tema", {"tema": tema})
+    else:
+        st.session_state["tema_elegido"] = True
+
+
+def selector_tema() -> None:
+    st.toggle("Modo oscuro", value=tema_actual() == "oscuro", key="interruptor_tema", on_change=_al_cambiar_tema)
 
 
 def rol_actual() -> str:
@@ -115,9 +160,12 @@ def menu_lateral(pagina_actual: str) -> None:
             f'Sucursal: {escape(str(yo.get("sucursal_nombre") or "—"))}</div>',
             unsafe_allow_html=True,
         )
+        selector_tema()
         if st.button("Cerrar sesión", use_container_width=True):
             post("/auth/salir")
+            tema = tema_actual()
             st.session_state.clear()
+            st.session_state["tema"] = tema
             st.switch_page("paginas/p1_inicio_sesion.py")
 
 

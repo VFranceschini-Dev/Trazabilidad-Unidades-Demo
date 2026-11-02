@@ -199,6 +199,8 @@ def test_lector_prefiere_jurisdiccion_y_usa_el_lugar_si_falta() -> None:
     assert LectorTesseract().leer(_pdf_texto(lineas)).jurisdiccion == "Municipalidad de Resistencia"
     solo_lugar = [l for l in lineas if not l.startswith("Jurisdiccion")]
     assert LectorTesseract().leer(_pdf_texto(solo_lugar)).jurisdiccion == "Ruta Nacional 11 km 1003"
+    mal_leida = [l.replace("Jurisdiccion", "] urisdiccion") for l in lineas]
+    assert LectorTesseract().leer(_pdf_texto(mal_leida)).jurisdiccion == "Municipalidad de Resistencia"
 
 
 def test_normalizar_patente() -> None:

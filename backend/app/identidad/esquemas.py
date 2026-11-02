@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Optional
+from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
@@ -24,6 +24,11 @@ class UsuarioOut(BaseModel):
     rol: Rol
     id_sucursal: Optional[str] = None
     activo: bool
+    tema: str = "claro"
+
+
+class TemaIn(BaseModel):
+    tema: Literal["claro", "oscuro"]
 
 
 class IngresarOut(BaseModel):

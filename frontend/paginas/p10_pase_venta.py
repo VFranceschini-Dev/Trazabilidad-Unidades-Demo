@@ -76,7 +76,7 @@ try:
                 format_func=lambda c: nombres[c], key=f"destino_{id_unidad}",
             )
             st.text_input("Kilometraje actual", value=f"{u['km_actual']:,}".replace(",", "."), disabled=True, key=f"km_{id_unidad}")
-            c1, c2 = st.columns(2)
+            c1, c2 = st.columns([1.35, 1])
             if c1.button("Confirmar pase a venta", type="primary", disabled=not habilitada, use_container_width=True):
                 codigo, cuerpo = post(f"/unidades/{id_unidad}/pase-venta", {"motivo": motivo, "id_sucursal": destino})
                 if codigo == 200:

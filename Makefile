@@ -54,8 +54,7 @@ test:
 	$(COMPOSE) --profile test run --rm test
 
 capturas:
-	@if [ -f scripts/capturas.py ]; then python scripts/capturas.py; \
-	else echo "== capturas: se agrega en la etapa de empaquetado =="; fi
+	$(COMPOSE) --profile capturas run --rm capturas
 
 paquete:
 	@if [ -f scripts/empaquetar.py ]; then python scripts/empaquetar.py; \

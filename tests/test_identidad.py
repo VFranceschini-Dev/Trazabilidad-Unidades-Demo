@@ -68,6 +68,23 @@ def _recargar(fabrica_sesion: Any, id_usuario: int) -> Usuario:
         return ses.get(Usuario, id_usuario)
 
 
+def test_tema_se_guarda_por_usuario_y_vuelve_al_ingresar(client, sesion, hash_pruebas) -> None:
+    usuario, otro = _crear_usuario(sesion, hash_pruebas), _crear_usuario(sesion, hash_pruebas)
+    assert _ingresar(client, usuario.correo).json()["usuario"]["tema"] == "claro"
+    cab = _token(client, usuario.correo)
+    assert client.put("/api/v1/yo/tema", json={"tema": "oscuro"}, headers=cab).status_code == 200
+    assert client.get("/api/v1/yo", headers=cab).json()["usuario"]["tema"] == "oscuro"
+    assert _ingresar(client, usuario.correo).json()["usuario"]["tema"] == "oscuro"
+    assert _ingresar(client, otro.correo).json()["usuario"]["tema"] == "claro"
+
+
+def test_tema_rechaza_valores_desconocidos_y_exige_sesion(client, sesion, hash_pruebas) -> None:
+    usuario = _crear_usuario(sesion, hash_pruebas)
+    cab = _token(client, usuario.correo)
+    assert client.put("/api/v1/yo/tema", json={"tema": "rosa"}, headers=cab).status_code == 422
+    assert client.put("/api/v1/yo/tema", json={"tema": "oscuro"}).status_code == 401
+
+
 # --- Enums leidos desde la base (regresion del error 500 en el login) ---------------
 
 

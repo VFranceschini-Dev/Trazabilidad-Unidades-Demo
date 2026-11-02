@@ -102,6 +102,21 @@ services:
         condition: service_healthy
     command: python -m pytest -q
 
+  capturas:
+    image: mcr.microsoft.com/playwright/python:v1.47.0-jammy
+    profiles: ["capturas"]
+    env_file: .env
+    environment:
+      CAPTURAS_TEMA: ${CAPTURAS_TEMA:-claro}
+      CAPTURAS_DIR: /srv/capturas/${CAPTURAS_TEMA:-claro}
+    volumes:
+      - ./scripts/capturas.py:/srv/capturas.py:ro
+      - ./docs/capturas:/srv/capturas
+    depends_on:
+      web:
+        condition: service_healthy
+    command: sh -c "pip install -q playwright==1.47.0 && python /srv/capturas.py"
+
   traccar:
     image: traccar/traccar:6.4
     ports:

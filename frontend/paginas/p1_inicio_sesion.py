@@ -9,8 +9,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import streamlit as st  # noqa: E402
 
-from cliente_api import detalle_error, post  # noqa: E402
-from componentes.ui import FAVICON_RUTA, inyectar_estilos  # noqa: E402
+from cliente_api import detalle_error, post, put  # noqa: E402
+from componentes.ui import FAVICON_RUTA, inyectar_estilos, selector_tema, tema_actual  # noqa: E402
 
 st.set_page_config(page_title="Ingreso — Parque Demo", layout="centered", page_icon=FAVICON_RUTA)
 inyectar_estilos()
@@ -26,6 +26,7 @@ if st.session_state.get("token"):
 
 st.markdown('<div class="titulo-pagina">Parque Demo</div>', unsafe_allow_html=True)
 st.markdown('<div class="subtitulo">Plataforma de gestión y trazabilidad de unidades demo</div>', unsafe_allow_html=True)
+selector_tema()
 
 aviso = st.session_state.pop("aviso_sesion", None)
 if aviso:
@@ -35,6 +36,10 @@ with st.form("formulario_ingreso"):
     correo = st.text_input("Correo corporativo", placeholder="asesor@demo.local")
     clave = st.text_input("Contraseña", type="password", placeholder="••••••••••")
     enviado = st.form_submit_button("Ingresar", use_container_width=True, type="primary")
+    st.caption(
+        "El menú y las acciones disponibles dependen del rol asignado al usuario "
+        "(Ventas y Marketing, Posventa, Administración, Gerencia o Sistemas)."
+    )
 
 if enviado:
     if not correo or not clave:
@@ -44,6 +49,11 @@ if enviado:
         if estado == 200 and isinstance(cuerpo, dict) and "token" in cuerpo:
             st.session_state["token"] = cuerpo["token"]
             st.session_state["usuario"] = cuerpo["usuario"]
+            # Lo elegido en esta pantalla gana y queda guardado; si no eligio nada, vale lo guardado
+            if st.session_state.pop("tema_elegido", False):
+                put("/yo/tema", {"tema": tema_actual()})
+            else:
+                st.session_state["tema"] = cuerpo["usuario"]["tema"]
             if cuerpo.get("debe_cambiar_clave"):
                 st.switch_page("paginas/p2_cambio_clave.py")
             elif cuerpo["usuario"]["rol"] == "ASESOR":

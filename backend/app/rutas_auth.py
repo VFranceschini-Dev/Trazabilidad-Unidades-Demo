@@ -10,7 +10,7 @@ from app.core import auditoria, correo
 from app.core.db import get_session
 from app.core.seguridad import obtener_usuario
 from app.identidad import service
-from app.identidad.esquemas import CambiarClaveIn, IngresarIn, IngresarOut, RecuperarIn, RestablecerIn, UsuarioOut, YoOut
+from app.identidad.esquemas import CambiarClaveIn, IngresarIn, IngresarOut, RecuperarIn, RestablecerIn, TemaIn, UsuarioOut, YoOut
 from app.tablas_generales.models import Sucursal
 
 router = APIRouter(tags=["identidad"])
@@ -74,3 +74,11 @@ def yo(usuario=Depends(obtener_usuario), sesion: Session = Depends(get_session))
         sucursal_nombre=sucursal.nombre if sucursal is not None else None,
         menu_permitido=service.menu_permitido(usuario),
     )
+
+
+@router.put("/yo/tema")
+def cambiar_tema(datos: TemaIn, usuario=Depends(obtener_usuario), sesion: Session = Depends(get_session)) -> dict[str, str]:
+    """Apariencia de la interfaz de cada usuario: no es una operacion de negocio y no se audita."""
+    usuario.tema = datos.tema
+    sesion.commit()
+    return {"tema": datos.tema}

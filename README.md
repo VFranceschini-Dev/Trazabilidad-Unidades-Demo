@@ -54,6 +54,17 @@ Otros objetivos del Makefile: `up`, `down`, `reset` (borra volúmenes), `seed`, 
 
 El DMS simulado da de alta además un empleado dado de baja (`baja@demo.local`) para probar HU-15.2 y HU-01.4.
 
+Cada usuario puede elegir la apariencia con **Modo oscuro**, en el menú lateral; la elección se recuerda al volver a ingresar.
+
+## Capturas
+
+`make capturas` guarda P1 a P10 en `docs/capturas/claro/`; con `CAPTURAS_TEMA=oscuro make capturas`, en
+`docs/capturas/oscuro/`. Sin `make`:
+
+```bash
+docker compose --profile capturas run --rm capturas
+```
+
 ## Arquitectura
 
 Monolito modular FastAPI + PostgreSQL 16 + Streamlit + Nginx HTTPS, con servicios de apoyo:

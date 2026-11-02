@@ -64,13 +64,13 @@ try:
         st.stop()
 
     tarjetas = (
-        (datos["activas"], "Unidades demo activas", "#1B2A41"),
-        (datos["disponibles"], "Disponibles", "#1E7B34"),
-        (datos["asignadas"] + datos["en_uso"], "Asignadas / en uso", "#1F3864"),
-        (datos["en_prestamo"], "En préstamo", "#5B2D9E"),
-        (datos["en_service"], "En service", "#4A5568"),
-        (datos["en_venta"], "En venta", "#B42318"),
-        (datos["multas_pendientes"], "Multas pendientes", "#B42318"),
+        (datos["activas"], "Unidades demo activas", "var(--texto)"),
+        (datos["disponibles"], "Disponibles", "var(--verde)"),
+        (datos["asignadas"] + datos["en_uso"], "Asignadas / en uso", "var(--azul)"),
+        (datos["en_prestamo"], "En préstamo", "var(--violeta)"),
+        (datos["en_service"], "En service", "var(--gris)"),
+        (datos["en_venta"], "En venta", "var(--rojo)"),
+        (datos["multas_pendientes"], "Multas pendientes", "var(--rojo)"),
     )
     for columna, (valor, rotulo, color) in zip(st.columns(len(tarjetas)), tarjetas):
         columna.markdown(

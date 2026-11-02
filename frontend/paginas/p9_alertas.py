@@ -87,7 +87,7 @@ try:
         if not abiertas:
             st.caption("No hay alertas abiertas.")
         for alerta in abiertas:
-            col_chip, col_detalle, col_fecha, col_accion = st.columns([2, 5, 1.4, 1.4], vertical_alignment="center")
+            col_chip, col_detalle, col_fecha, col_accion = st.columns([2, 4.4, 1.3, 1.9], vertical_alignment="center")
             nombre = NOMBRE_ALERTA.get(alerta["tipo_alerta"], alerta["tipo_alerta"])
             col_chip.markdown(
                 f'<span class="chip chip-alerta-{COLOR_ALERTA.get(alerta["tipo_alerta"], "info")}">{escape(nombre.upper())}</span>',
