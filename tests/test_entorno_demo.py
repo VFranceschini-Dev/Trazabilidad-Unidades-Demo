@@ -92,6 +92,45 @@ def test_entorno_por_defecto_es_produccion() -> None:
     assert Settings.model_fields["entorno"].default == "produccion"
 
 
+_SECRETO_PROPIO = "x" * 40
+
+
+def _cfg(**valores):
+    from app.core.config import Settings
+
+    base = {"entorno": "produccion", "jwt_secret": _SECRETO_PROPIO, "n8n_api_key": "clave-n8n-propia"}
+    return Settings.model_construct(**{**base, **valores})
+
+
+def test_produccion_con_secretos_propios_arranca() -> None:
+    from app.core.config import validar_configuracion
+
+    validar_configuracion(_cfg())
+
+
+@pytest.mark.parametrize(
+    "valores",
+    [
+        {"jwt_secret": "clave-demo-solo-desarrollo"},
+        {"jwt_secret": "cambiar_secreto_jwt_largo_y_aleatorio"},
+        {"jwt_secret": "corto"},
+        {"n8n_api_key": "cambiar_api_key_n8n"},
+        {"n8n_api_key": ""},
+    ],
+)
+def test_produccion_rechaza_secretos_de_ejemplo(valores) -> None:
+    from app.core.config import validar_configuracion
+
+    with pytest.raises(RuntimeError, match="produccion"):
+        validar_configuracion(_cfg(**valores))
+
+
+def test_demo_admite_secretos_de_ejemplo() -> None:
+    from app.core.config import validar_configuracion
+
+    validar_configuracion(_cfg(entorno="demo", jwt_secret="clave-demo-solo-desarrollo", n8n_api_key="cambiar_api_key_n8n"))
+
+
 # --- Cuentas es_demo ---------------------------------------------------------------
 
 

@@ -1,1 +1,12 @@
-*.sh text eol=lf
+# Texto con LF en el repositorio y en la copia de trabajo: el codigo corre en contenedores Linux
+* text=auto eol=lf
+
+# Scripts de Windows con CRLF
+*.ps1 text eol=crlf
+
+# Binarios: sin conversion
+*.png binary
+*.jpg binary
+*.pdf binary
+*.docx binary
+*.zip binary

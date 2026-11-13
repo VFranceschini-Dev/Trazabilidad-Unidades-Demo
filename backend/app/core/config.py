@@ -60,4 +60,28 @@ class Settings(BaseSettings):
     cors_origenes: list[str] = ["https://localhost", "http://localhost:8501"]
 
 
+# Valores de ejemplo que figuran en el codigo o en .env.example: nunca validos en produccion
+_SECRETOS_DE_EJEMPLO = frozenset(
+    {
+        "clave-demo-solo-desarrollo",
+        "cambiar_secreto_jwt_largo_y_aleatorio",
+        "cambiar_api_key_n8n",
+    }
+)
+JWT_SECRET_LONGITUD_MINIMA = 32
+
+
+def validar_configuracion(cfg: Settings) -> None:
+    """Con ENTORNO=produccion la API no arranca con secretos de ejemplo o un JWT_SECRET corto."""
+    if cfg.entorno != "produccion":
+        return
+    problemas: list[str] = []
+    if cfg.jwt_secret in _SECRETOS_DE_EJEMPLO or len(cfg.jwt_secret) < JWT_SECRET_LONGITUD_MINIMA:
+        problemas.append(f"JWT_SECRET debe ser propio y tener al menos {JWT_SECRET_LONGITUD_MINIMA} caracteres")
+    if cfg.n8n_api_key in _SECRETOS_DE_EJEMPLO or not cfg.n8n_api_key:
+        problemas.append("N8N_API_KEY debe ser propia")
+    if problemas:
+        raise RuntimeError("Configuracion insegura para produccion: " + "; ".join(problemas))
+
+
 settings = Settings()

@@ -18,7 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.core import logs
-from app.core.config import settings
+from app.core.config import settings, validar_configuracion
 from app.core.db import SessionLocal
 from app.core.excepciones import ErrorDominio
 from app.rutas_admin import router as router_admin
@@ -82,6 +82,7 @@ def _registrar_posiciones() -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     logs.configurar()
+    validar_configuracion(settings)
     planificador: BackgroundScheduler | None = None
     if settings.planificador_activo:
         planificador = BackgroundScheduler(timezone=settings.timezone_display)

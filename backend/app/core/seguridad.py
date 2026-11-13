@@ -6,6 +6,7 @@ inactividad se controla en el servidor con la marca `ultima_actividad` del usuar
 
 from __future__ import annotations
 
+import hmac
 import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -184,7 +185,8 @@ def requerir_rol(*roles: str) -> Any:
 
 def verificar_api_key_n8n(x_api_key: str = Header(default="")) -> None:
     """Acceso del usuario técnico de n8n: API key por cabecera, limitado a la ingesta."""
-    if x_api_key != settings.n8n_api_key:
+    # Comparacion en tiempo constante: la demora de la respuesta no revela cuantos caracteres coinciden
+    if not hmac.compare_digest(x_api_key.encode(), settings.n8n_api_key.encode()):
         raise ErrorDominio(
             codigo="API_KEY_INVALIDA",
             mensaje="API key incorrecta.",
