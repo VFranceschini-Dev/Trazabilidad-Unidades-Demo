@@ -12,13 +12,14 @@ import streamlit as st  # noqa: E402
 from cliente_api import detalle_error, post  # noqa: E402
 from componentes.ui import FAVICON_RUTA, inyectar_estilos  # noqa: E402
 
-st.set_page_config(page_title="Restablecer contraseña — Parque Demo", layout="centered", page_icon=FAVICON_RUTA)
+st.set_page_config(page_title="Restablecer contraseña — DemoTrak", layout="centered", page_icon=FAVICON_RUTA)
 inyectar_estilos()
 
 token = st.session_state.get("token_restablecer")
 if not token:
     st.switch_page("paginas/p1_inicio_sesion.py")
 
+st.markdown('<div class="subtitulo"><strong>DemoTrak</strong></div>', unsafe_allow_html=True)
 st.markdown('<div class="titulo-pagina">Restablecer contraseña</div>', unsafe_allow_html=True)
 st.info(
     "Mínimo 10 caracteres, con mayúscula, minúscula y número. "

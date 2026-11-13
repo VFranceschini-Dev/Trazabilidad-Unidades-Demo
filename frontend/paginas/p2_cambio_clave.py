@@ -12,16 +12,22 @@ import streamlit as st  # noqa: E402
 from cliente_api import detalle_error, post  # noqa: E402
 from componentes.ui import FAVICON_RUTA, inyectar_estilos  # noqa: E402
 
-st.set_page_config(page_title="Cambiar contraseña — Parque Demo", layout="centered", page_icon=FAVICON_RUTA)
+st.set_page_config(page_title="Cambiar contraseña — DemoTrak", layout="centered", page_icon=FAVICON_RUTA)
 inyectar_estilos()
 
 if not st.session_state.get("token"):
     st.switch_page("paginas/p1_inicio_sesion.py")
 
-st.markdown('<div class="titulo-pagina">Primer ingreso: cambie su contraseña</div>', unsafe_allow_html=True)
+# La contraseña vence a los 180 días: el cambio es tan obligatorio como en el primer ingreso
+if st.session_state.get("clave_vencida"):
+    titulo = "Su contraseña venció: elija una nueva"
+else:
+    titulo = "Primer ingreso: cambie su contraseña"
+st.markdown('<div class="subtitulo"><strong>DemoTrak</strong></div>', unsafe_allow_html=True)
+st.markdown(f'<div class="titulo-pagina">{titulo}</div>', unsafe_allow_html=True)
 st.info(
     "Mínimo 10 caracteres, con mayúscula, minúscula y número. "
-    "No puede contener su nombre ni su correo.",
+    "No puede contener su nombre ni su correo, ni repetir ninguna de sus tres contraseñas anteriores.",
     icon="ℹ️",
 )
 
@@ -38,6 +44,7 @@ if guardar:
         if estado == 200:
             st.success("Contraseña actualizada.")
             st.session_state["usuario"]["debe_cambiar_clave"] = False
+            st.session_state.pop("clave_vencida", None)
             es_asesor = st.session_state["usuario"]["rol"] == "ASESOR"
             st.switch_page("paginas/p7_registro_uso.py" if es_asesor else "paginas/p2_tablero.py")
         else:

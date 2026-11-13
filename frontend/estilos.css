@@ -67,6 +67,16 @@ button[role="tab"][aria-selected="true"] p { color: var(--titulo); font-weight: 
     background: var(--activo-fondo); color: var(--activo-texto); border: none;
 }
 [data-testid="stSidebar"] .stButton > button[kind="primary"] p { font-weight: 700; color: var(--activo-texto); }
+/* Burbuja con las alertas abiertas y avisos emergentes */
+[data-testid="stSidebar"] .stButton > button strong {
+    display: inline-block; min-width: 1.35rem; margin-left: .45rem; padding: 0 .35rem; border-radius: 999px;
+    background: #D92D20; color: #FFFFFF; font-size: .78rem; font-weight: 700; line-height: 1.35rem; text-align: center;
+}
+[data-testid="stToast"] {
+    background: var(--superficie); border: 1px solid var(--borde); border-left: 5px solid var(--acento);
+    border-radius: 10px; box-shadow: 0 6px 18px var(--sombra);
+}
+[data-testid="stToast"] p, [data-testid="stToast"] button { color: var(--texto); }
 [data-testid="stSidebar"] .sb-marca {
     font-size: 1.25rem; font-weight: 700; color: var(--titulo); margin-bottom: .2rem;
 }

@@ -1,4 +1,4 @@
-"""Capturas de P1 a P10 con Playwright sobre los datos de la demo. Corre en el servicio `capturas`.
+"""Capturas de P1 a P10 y P12 con Playwright sobre los datos de la demo. Corre en el servicio `capturas`.
 
 Solo navega e inicia sesion: no confirma ninguna operacion. Cada pantalla se abre con un usuario
 que puede usarla, como en docs/guion_demo.md.
@@ -22,6 +22,7 @@ ESPERA = 60_000
 ESCRITORIO = {"width": 1280, "height": 1500}
 CELULAR = {"width": 390, "height": 1300}
 USUARIOS = {
+    "admin": ("admin@demo.local", "DEMO_CLAVE_ADMIN", "DemoAdmin2026!"),
     "mkt": ("mkt@demo.local", "DEMO_CLAVE_MARKETING", "DemoMkt2026!"),
     "asesor": ("asesor@demo.local", "DEMO_CLAVE_ASESOR", "DemoAsesor2026!"),
     "posventa": ("posventa@demo.local", "DEMO_CLAVE_POSVENTA", "DemoPosventa2026!"),
@@ -45,6 +46,7 @@ def ingresar(pagina: Page, usuario: str) -> None:
     pagina.get_by_label("Contraseña").press("Enter")
     pagina.get_by_role("button", name="Cerrar sesión").wait_for(timeout=ESPERA)
     listo(pagina)
+    pagina.locator('[data-testid="stToast"]').first.wait_for(state="hidden", timeout=ESPERA)  # no tapan la pantalla
     if OSCURO:
         alternar_tema(pagina)
 
@@ -59,7 +61,8 @@ def alternar_tema(pagina: Page) -> None:
 
 
 def abrir(pagina: Page, opcion: str, texto: str | re.Pattern[str]) -> None:
-    pagina.locator('[data-testid="stSidebar"]').get_by_role("button", name=opcion, exact=True).click()
+    # El nombre puede terminar en la burbuja con la cantidad de alertas
+    pagina.locator('[data-testid="stSidebar"]').get_by_role("button", name=re.compile(rf"^{opcion}( \d+)?$")).click()
     pagina.get_by_text(texto, exact=False).first.wait_for(timeout=ESPERA)
     listo(pagina)
 
@@ -98,6 +101,11 @@ def capturar() -> None:
         pagina = sesion()
         ingresar(pagina, "gerencia")
         guardar(pagina, "P2_tablero")
+
+        pagina = sesion()
+        ingresar(pagina, "admin")
+        abrir(pagina, "Administración", "Administración del sistema")
+        guardar(pagina, "P12_administracion")
 
         pagina = sesion()
         ingresar(pagina, "mkt")
@@ -159,7 +167,7 @@ def restaurar_temas(previos: list[tuple[str, str]]) -> None:
 
 
 def main() -> None:
-    previos = temas_guardados() if OSCURO else []
+    previos = temas_guardados()  # ingresar en claro tambien guarda el modo de cada usuario
     try:
         capturar()
     finally:

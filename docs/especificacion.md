@@ -1,6 +1,6 @@
 # Especificación compartida
 
-Copia de las secciones de los prompts de cada etapa (`docs_referencia/`, sin versionar). Lo que el código hace distinto está en [decisiones.md](decisiones.md), que tiene prioridad sobre este texto. Si el prompt contradice al TFG, gana el TFG.
+Copia de las secciones de los prompts de cada etapa. Lo que el código hace distinto está en [decisiones.md](decisiones.md), que tiene prioridad sobre este texto. Si el prompt contradice al TFG, gana el TFG.
 
 # Etapa 0 — andamiaje
 
@@ -151,8 +151,9 @@ Prefijo `/api/v1`, documentación en `/api/v1/docs`. Toda ruta exige token y rol
 | POST | `/unidades` | HU-02 | Resp. Marketing y Ventas (COMERCIAL), Resp. Posventa (POSVENTA) |
 | GET | `/unidades/{id}` · `/unidades/{id}/historial` · `/unidades/{id}/responsable?en=` | HU-07 | lectura según perfil |
 | POST | `/unidades/{id}/asignaciones` · `/reasignar` · `/liberar` | HU-03 | Resp. Marketing y Ventas |
-| POST | `/unidades/{id}/service/ingreso` · `/service/fin` | HU-07 | Resp. Posventa, Resp. Marketing y Ventas |
+| POST | `/unidades/{id}/service/ingreso` · `/service/fin` · GET `/unidades/para-service` | HU-07 | Resp. Posventa (Tabla 30), también unidades comerciales |
 | POST | `/sincronizacion/dms` | HU-15 | Administrador del sistema |
+| GET, PUT | `/admin/parametros` · `/admin/usuarios` (rol, desbloquear, forzar restablecimiento) · GET `/admin/respaldos` · `/admin/auditoria` | Tabla 30 | Administrador del sistema |
 | GET | `/salud` | — | público |
 
 Todas las operaciones que registran un movimiento aceptan `fecha_hora` opcional para la carga diferida: si se envía, el evento se guarda con ese instante y `carga_diferida = true`; nunca puede ser futura ni anterior al último evento de la unidad.

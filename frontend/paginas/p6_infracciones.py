@@ -28,7 +28,7 @@ from componentes.ui import (  # noqa: E402
     titulo_seccion,
 )
 
-st.set_page_config(page_title="Infracciones — Parque Demo", layout="wide", page_icon=FAVICON_RUTA)
+st.set_page_config(page_title="Infracciones — DemoTrak", layout="wide", page_icon=FAVICON_RUTA)
 inyectar_estilos()
 
 if not st.session_state.get("token"):

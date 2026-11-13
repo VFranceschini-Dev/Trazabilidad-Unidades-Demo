@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core import auditoria, correo
 from app.core.db import get_session
-from app.core.seguridad import obtener_usuario
+from app.core.seguridad import usuario_con_sesion
 from app.identidad import service
 from app.identidad.esquemas import CambiarClaveIn, IngresarIn, IngresarOut, RecuperarIn, RestablecerIn, TemaIn, UsuarioOut, YoOut
 from app.tablas_generales.models import Sucursal
@@ -24,6 +24,7 @@ def ingresar(datos: IngresarIn, request: Request, sesion: Session = Depends(get_
     return IngresarOut(
         token=resultado["token"],
         debe_cambiar_clave=resultado["debe_cambiar_clave"],
+        clave_vencida=resultado["clave_vencida"],
         usuario=UsuarioOut.model_validate(usuario),
     )
 
@@ -31,7 +32,7 @@ def ingresar(datos: IngresarIn, request: Request, sesion: Session = Depends(get_
 @router.post("/auth/salir")
 def salir(
     request: Request,
-    usuario=Depends(obtener_usuario),
+    usuario=Depends(usuario_con_sesion),
     sesion: Session = Depends(get_session),
 ) -> dict[str, str]:
     service.salir(sesion, usuario, auditoria.ip_desde_request(request))
@@ -42,7 +43,7 @@ def salir(
 def cambiar_clave(
     datos: CambiarClaveIn,
     request: Request,
-    usuario=Depends(obtener_usuario),
+    usuario=Depends(usuario_con_sesion),
     sesion: Session = Depends(get_session),
 ) -> dict[str, str]:
     service.cambiar_clave(sesion, usuario, datos.clave_nueva, auditoria.ip_desde_request(request))
@@ -67,7 +68,7 @@ def restablecer(datos: RestablecerIn, request: Request, sesion: Session = Depend
 
 
 @router.get("/yo", response_model=YoOut)
-def yo(usuario=Depends(obtener_usuario), sesion: Session = Depends(get_session)) -> YoOut:
+def yo(usuario=Depends(usuario_con_sesion), sesion: Session = Depends(get_session)) -> YoOut:
     sucursal = sesion.scalar(select(Sucursal).where(Sucursal.codigo == usuario.id_sucursal)) if usuario.id_sucursal else None
     return YoOut(
         usuario=UsuarioOut.model_validate(usuario),
@@ -77,7 +78,7 @@ def yo(usuario=Depends(obtener_usuario), sesion: Session = Depends(get_session))
 
 
 @router.put("/yo/tema")
-def cambiar_tema(datos: TemaIn, usuario=Depends(obtener_usuario), sesion: Session = Depends(get_session)) -> dict[str, str]:
+def cambiar_tema(datos: TemaIn, usuario=Depends(usuario_con_sesion), sesion: Session = Depends(get_session)) -> dict[str, str]:
     """Apariencia de la interfaz de cada usuario: no es una operacion de negocio y no se audita."""
     usuario.tema = datos.tema
     sesion.commit()

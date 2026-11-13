@@ -40,6 +40,7 @@ services:
       - ./scripts:/srv/scripts:ro
       - ./datos_demo:/srv/datos_demo
       - actas_pdf:/actas
+      - respaldos:/respaldos:ro
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/api/v1/salud',timeout=3)"]
       interval: 10s
@@ -62,6 +63,27 @@ services:
       timeout: 5s
       retries: 12
       start_period: 15s
+
+  # Politica de respaldo del TFG: copia diaria de la base y de los PDF a las 23:30, siete copias
+  respaldo:
+    build:
+      context: .
+      dockerfile: respaldo/Dockerfile
+    restart: unless-stopped
+    environment:
+      PGHOST: db
+      PGDATABASE: ${POSTGRES_DB:-demo_unidades}
+      PGUSER: ${DEMO_DB_OWNER:-demo_migraciones}
+      PGPASSWORD: ${DEMO_DB_OWNER_PASSWORD:?usar .env}
+      SMTP_HOST: mail
+      SMTP_PORT: 3025
+      CORREO_SISTEMAS: sistemas@demo.local
+    depends_on:
+      api:
+        condition: service_healthy
+    volumes:
+      - respaldos:/respaldos
+      - actas_pdf:/actas:ro
 
   dms:
     build:
@@ -93,6 +115,7 @@ services:
       - ./n8n:/srv/n8n:ro
       - ./backend:/srv/backend:ro
       - ./scripts:/srv/scripts:ro
+      - ./respaldo:/srv/respaldo:ro
       - ./datos_demo:/srv/datos_demo:ro
       - ./pytest.ini:/srv/pytest.ini:ro
     depends_on:
@@ -116,6 +139,29 @@ services:
       web:
         condition: service_healthy
     command: sh -c "pip install -q playwright==1.47.0 && python /srv/capturas.py"
+
+  # Recorrido grabado para el video del TFG: opera sobre los datos, conviene una demo recien creada
+  video:
+    image: mcr.microsoft.com/playwright/python:v1.47.0-jammy
+    profiles: ["video"]
+    env_file: .env
+    environment:
+      VIDEO_AUTORA: ${VIDEO_AUTORA:-}
+    volumes:
+      - ./scripts/video_demo.py:/srv/video_demo.py:ro
+      - ./video:/srv/video
+    depends_on:
+      web:
+        condition: service_healthy
+    command: sh -c "pip install -q playwright==1.47.0 && python /srv/video_demo.py"
+
+  # INSTRUCTIVO_DemoTrak.pdf: guia de evaluacion, guion y navegacion (make instructivo)
+  instructivo:
+    image: mcr.microsoft.com/playwright/python:v1.47.0-jammy
+    profiles: ["instructivo"]
+    volumes:
+      - ./:/srv/proyecto
+    command: sh -c "pip install -q playwright==1.47.0 markdown==3.7 && python /srv/proyecto/scripts/instructivo.py"
 
   traccar:
     image: traccar/traccar:6.4
@@ -191,5 +237,6 @@ services:
 volumes:
   datos_db:
   actas_pdf:
+  respaldos:
   datos_n8n:
   datos_traccar:

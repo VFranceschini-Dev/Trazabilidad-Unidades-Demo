@@ -12,7 +12,7 @@ import streamlit as st  # noqa: E402
 from cliente_api import detalle_error, post, put  # noqa: E402
 from componentes.ui import FAVICON_RUTA, inyectar_estilos, selector_tema, tema_actual  # noqa: E402
 
-st.set_page_config(page_title="Ingreso — Parque Demo", layout="centered", page_icon=FAVICON_RUTA)
+st.set_page_config(page_title="Ingreso — DemoTrak", layout="centered", page_icon=FAVICON_RUTA)
 inyectar_estilos()
 
 # El enlace del correo entra por la raiz; el codigo sale de la barra de direcciones enseguida
@@ -24,7 +24,7 @@ if "restablecer" in st.query_params:
 if st.session_state.get("token"):
     st.switch_page("paginas/p2_tablero.py")
 
-st.markdown('<div class="titulo-pagina">Parque Demo</div>', unsafe_allow_html=True)
+st.markdown('<div class="titulo-pagina">DemoTrak</div>', unsafe_allow_html=True)
 st.markdown('<div class="subtitulo">Plataforma de gestión y trazabilidad de unidades demo</div>', unsafe_allow_html=True)
 selector_tema()
 
@@ -49,12 +49,14 @@ if enviado:
         if estado == 200 and isinstance(cuerpo, dict) and "token" in cuerpo:
             st.session_state["token"] = cuerpo["token"]
             st.session_state["usuario"] = cuerpo["usuario"]
-            # Lo elegido en esta pantalla gana y queda guardado; si no eligio nada, vale lo guardado
-            if st.session_state.pop("tema_elegido", False):
+            # Lo de una sesion anterior en esta pestaña (menu del rol, alertas ya avisadas) no vale para la nueva
+            for clave_vieja in ("yo", "alertas_vistas", "clave_vencida"):
+                st.session_state.pop(clave_vieja, None)
+            # El modo que se ve al ingresar es el que queda
+            if tema_actual() != cuerpo["usuario"]["tema"]:
                 put("/yo/tema", {"tema": tema_actual()})
-            else:
-                st.session_state["tema"] = cuerpo["usuario"]["tema"]
             if cuerpo.get("debe_cambiar_clave"):
+                st.session_state["clave_vencida"] = cuerpo.get("clave_vencida", False)
                 st.switch_page("paginas/p2_cambio_clave.py")
             elif cuerpo["usuario"]["rol"] == "ASESOR":
                 st.switch_page("paginas/p7_registro_uso.py")

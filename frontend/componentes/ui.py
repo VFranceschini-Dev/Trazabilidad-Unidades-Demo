@@ -9,6 +9,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 import streamlit as st
+import streamlit.components.v1 as components
 
 from cliente_api import get, post, put
 
@@ -51,9 +52,10 @@ P7 = "paginas/p7_registro_uso.py"
 P8 = "paginas/p8_alta_unidad.py"
 P9 = "paginas/p9_alertas.py"
 P10 = "paginas/p10_pase_venta.py"
+P12 = "paginas/p12_administracion.py"
 
 # Opciones construidas y las entradas de /yo (menu_permitido) que las habilitan.
-# Las demás entradas de ese menú pertenecen a etapas siguientes y todavía no se muestran.
+# "Sincronización DMS" no tiene pantalla: corre sola cada minuto y se fuerza por la API.
 MENU = (
     ("Tablero", P2, {"Tablero", "Inicio"}),
     ("Unidades demo", P3, {"Unidades", "Mis unidades", "Service"}),
@@ -64,6 +66,7 @@ MENU = (
     ("Alta de unidad", P8, {"Altas"}),
     ("Pase a venta y baja", P10, {"Asignaciones"}),
     ("Alertas", P9, {"Alertas"}),
+    ("Administración", P12, {"Parámetros", "Usuarios", "Respaldos", "Auditoría"}),
 )
 
 ROLES = {
@@ -106,7 +109,21 @@ CHIPS = {
 
 
 def tema_actual() -> str:
-    return "oscuro" if st.session_state.get("tema") == "oscuro" else "claro"
+    """Al abrir la pagina, el ultimo modo usado en este navegador; despues, el de la sesion."""
+    if "tema" not in st.session_state:
+        st.session_state["tema"] = st.context.cookies.get("tema", "claro")
+        st.session_state["tema_en_cookie"] = st.session_state["tema"]
+    return "oscuro" if st.session_state["tema"] == "oscuro" else "claro"
+
+
+def _recordar_tema_en_navegador() -> None:
+    """Streamlit no escribe cookies: lo hace un script en un marco invisible, solo si el modo cambio."""
+    tema = tema_actual()
+    if st.session_state.get("tema_en_cookie") != tema:
+        components.html(
+            f"<script>parent.document.cookie='tema={tema};path=/;max-age=31536000;SameSite=Lax'</script>", height=0
+        )
+        st.session_state["tema_en_cookie"] = tema
 
 
 def inyectar_estilos() -> None:
@@ -115,6 +132,7 @@ def inyectar_estilos() -> None:
         st.markdown(
             f"<style>:root{{{variables}}}{ESTILOS_RUTA.read_text(encoding='utf-8')}</style>", unsafe_allow_html=True
         )
+    _recordar_tema_en_navegador()
 
 
 def _al_cambiar_tema() -> None:
@@ -123,8 +141,6 @@ def _al_cambiar_tema() -> None:
     st.session_state["tema"] = tema
     if st.session_state.get("token"):
         put("/yo/tema", {"tema": tema})
-    else:
-        st.session_state["tema_elegido"] = True
 
 
 def selector_tema() -> None:
@@ -135,6 +151,36 @@ def rol_actual() -> str:
     return str(st.session_state.get("usuario", {}).get("rol", ""))
 
 
+def _consultar_alertas_abiertas() -> list[dict[str, Any]] | None:
+    estado, cuerpo = get("/alertas", {"estado": "ABIERTA"})
+    return cuerpo["alertas"] if estado == 200 else None
+
+
+def alertas_abiertas() -> list[dict[str, Any]] | None:
+    """Las que trajo menu_lateral en esta recarga; None si el rol no las ve o la API falló."""
+    return st.session_state.get("alertas_abiertas")
+
+
+def ordenar_alertas(alertas: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Las más graves primero."""
+    orden = {"error": 0, "aviso": 1, "info": 2}
+    return sorted(alertas, key=lambda a: orden.get(COLOR_ALERTA.get(a["tipo_alerta"], "info"), 2))
+
+
+def _avisar_alertas(abiertas: list[dict[str, Any]]) -> None:
+    """Avisos emergentes de las alertas que el usuario todavia no vio en esta sesion: las mas graves primero."""
+    vistas = st.session_state.setdefault("alertas_vistas", set())
+    nuevas = ordenar_alertas([a for a in abiertas if a["id_alerta"] not in vistas])
+    vistas.update(a["id_alerta"] for a in nuevas)
+    # El ultimo aviso emitido queda arriba: primero el resumen y al final el mas grave
+    if len(nuevas) > 3:
+        st.toast(f"Y {len(nuevas) - 3} alertas más en la pantalla Alertas.", icon="🔔")
+    for alerta in reversed(nuevas[:3]):
+        nombre = NOMBRE_ALERTA.get(alerta["tipo_alerta"], alerta["tipo_alerta"])
+        texto = alerta["mensaje"] if alerta["mensaje"].startswith(nombre) else f"{nombre}: {alerta['mensaje']}"
+        st.toast(texto, icon="🔔")
+
+
 def menu_lateral(pagina_actual: str) -> None:
     """Menú común de las pantallas internas, según el rol que informa la API en /yo."""
     if "yo" not in st.session_state:
@@ -143,15 +189,20 @@ def menu_lateral(pagina_actual: str) -> None:
     yo = st.session_state["yo"]
     permitido = set(yo.get("menu_permitido", []))
     usuario = st.session_state.get("usuario", {})
+    st.session_state["alertas_abiertas"] = _consultar_alertas_abiertas() if "Alertas" in permitido else None
+    abiertas = alertas_abiertas() or []
+    _avisar_alertas(abiertas)
 
     with st.sidebar:
-        st.markdown('<div class="sb-marca">Parque Demo</div>', unsafe_allow_html=True)
+        st.markdown('<div class="sb-marca">DemoTrak</div>', unsafe_allow_html=True)
         st.markdown('<div class="sb-sub">Trazabilidad de unidades demo</div>', unsafe_allow_html=True)
         for etiqueta, pagina, entradas in MENU:
             if not permitido & entradas:
                 continue
             actual = pagina == pagina_actual
-            if st.button(etiqueta, use_container_width=True, type="primary" if actual else "secondary") and not actual:
+            # La cifra va en negrita: el CSS la dibuja como burbuja
+            texto = f"{etiqueta} **{len(abiertas)}**" if pagina == P9 and abiertas else etiqueta
+            if st.button(texto, key=f"menu_{pagina}", use_container_width=True, type="primary" if actual else "secondary") and not actual:
                 st.switch_page(pagina)
         st.divider()
         st.markdown(
@@ -163,9 +214,9 @@ def menu_lateral(pagina_actual: str) -> None:
         selector_tema()
         if st.button("Cerrar sesión", use_container_width=True):
             post("/auth/salir")
-            tema = tema_actual()
+            tema, en_cookie = tema_actual(), st.session_state.get("tema_en_cookie")
             st.session_state.clear()
-            st.session_state["tema"] = tema
+            st.session_state.update(tema=tema, tema_en_cookie=en_cookie)
             st.switch_page("paginas/p1_inicio_sesion.py")
 
 

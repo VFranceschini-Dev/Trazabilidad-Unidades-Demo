@@ -75,11 +75,11 @@ usa la clave del README.
 Ninguna llega a 10 caracteres, por lo que la regla de longitud minima ya las rechaza; la
 lista se mantiene porque la exige la politica y cubre cambios futuros del minimo.
 
-### "Parque Demo" sin marca
+### "DemoTrak" sin marca
 
 La demo no muestra logos de la marca ni de la concesionaria, como las referencias: el paquete
-no debe contener nombres reales de la empresa. La identidad es el texto "Parque Demo" y el
-favicon, una "P" neutra con los colores de las referencias.
+no debe contener nombres reales de la empresa. La identidad es el texto "DemoTrak" y el
+favicon, una "D" neutra con los colores de las referencias.
 
 ### Pantallas P3, P4 y P8: diferencias con las referencias
 
@@ -312,8 +312,8 @@ recuperar la clave, y entonces deja de coincidir con la del README.
 
 Agregados que el TFG no pide: un limite de 3 enlaces por cuenta por hora, sin IP ni espera creciente; pedir
 un enlace anula el anterior; el enlace entra por la raiz con `?restablecer=`, y el codigo se quita de la
-barra de direcciones al llegar. `clave_cambiada_en` queda lista para la renovacion cada 180 dias, todavia
-pendiente. El bloqueo de la cuenta se levanta al restablecer, porque el enlace prueba el acceso al correo.
+barra de direcciones al llegar. La renovacion cada 180 dias usa `clave_cambiada_en` (ver "Ajustes al TFG
+final"). El bloqueo de la cuenta se levanta al restablecer, porque el enlace prueba el acceso al correo.
 
 Con Qwen se coincidio en la tabla con hash, la version de sesion y la respuesta generica. No se aplico su
 valor secreto adicional para el hash, porque el codigo ya es aleatorio y largo, ni el enlace para cuentas
@@ -347,11 +347,49 @@ prestamo.
 A pedido de la autora, la paleta deja el azul marino de las referencias por celestes y azules mas vivos, al estilo de
 Figma: es la unica diferencia de color buscada con las referencias, que siguen rigiendo el contenido y la disposicion.
 Se agrega un selector claro/oscuro, que no esta en el TFG. La eleccion se guarda en `usuario.tema`, sin auditar porque no
-es una operacion de negocio, y vuelve al ingresar. Lo elegido en la pantalla de ingreso gana sobre lo guardado y se
-guarda al entrar; al cerrar sesion, la pantalla de ingreso conserva la apariencia. El modo oscuro usa grises. El fondo
+es una operacion de negocio. Al ingresar vale el modo que muestra la pantalla, que se guarda para el usuario: asi se
+entra con lo que se ve. Esa pantalla abre con el ultimo modo usado en el navegador, en la cookie `tema`, que no tiene
+datos personales; en un navegador nuevo abre en claro. El modo oscuro usa grises. El fondo
 del mapa lo da Mapbox y queda claro en los dos modos. Los colores se definen como variables en `TEMAS` (`ui.py`).
 
-### Diferencias finales de P1 a P10 con las referencias
+### Ajustes al TFG final
+
+A pedido de la autora, la demo se ajusto a lo que afirma el TFG entregado, en lugar de dejar diferencias anotadas:
+
+- **Claves (Seguridad, punto 3):** la clave vence a los 180 dias del ultimo cambio o del alta, y al ingresar se pide
+  cambiarla como en el primer ingreso. No se puede elegir ninguna de las tres anteriores: la vigente y las dos guardadas en
+  `clave_anterior` (solo hashes). Las cuentas `es_demo` no vencen, por la misma razon que no cambian la clave al primer
+  ingreso.
+- **Aviso de bloqueo (punto 5):** al quinto intento fallido, ademas del bloqueo de 15 minutos, llega un correo a
+  `sistemas@demo.local` con la cuenta y la IP. Se envia en un hilo para no demorar la respuesta.
+- **Administrador del sistema (Tabla 30 y punto 7):** P12 reune parametros (con rango y auditoria), roles, desbloqueo,
+  restablecimiento forzado, respaldos y auditoria. Un rol asignado queda fijado (`usuario.rol_fijado`) y el DMS ya no lo
+  cambia; asignarlo cierra las sesiones abiertas. El administrador no cambia su propio rol. El restablecimiento forzado
+  anula la clave (no se puede volver a usar), cierra las sesiones y envia el enlace de 30 minutos. Los parametros que
+  existen en la tabla pero no usa el sistema (`duracion_token_horas`, `intentos_maximos`) no se muestran: rigen los del
+  `.env`.
+- **Respaldo:** el contenedor `respaldo` hace a las 23:30 la copia diaria de la Tabla 31: `pg_dump` y los PDF nuevos, en
+  un `.tar.gz`, siete copias, aviso por correo a Sistemas y `ultimo.json` para P12. Al arrancar hace una si no hay copia
+  del dia, y `make respaldo` o el paso final de `demo.ps1` hace otra con los datos de la semilla. La copia semanal de la
+  maquina virtual, la copia cifrada en la Division Usados y la restauracion trimestral son del entorno real.
+- **Service:** como la Tabla 30, solo Posventa registra el ingreso y la salida de service. Para que las unidades comerciales
+  no queden sin quien las lleve, Posventa las ve en P3, en "Service de unidades del circuito comercial", solo si estan
+  disponibles o en service (`/unidades/para-service`); el resto del circuito comercial sigue fuera de su vista.
+- **Alertas en P2:** el TFG dice que el tablero muestra las alertas: P2 vuelve a listar las cinco mas graves, con los
+  filtros de sucursal y circuito, y un boton a P9 con el total. La burbuja y los avisos siguen.
+- **P4:** las reglas controladas y las asignaciones anteriores van a la derecha, como describe la Figura 9.
+- **Diccionario de datos (Tablas 23 y 25):** `patente` 9, `version` 60 y `circuito` 10, y la asignacion guarda su
+  `motivo` (200), copiado tambien de las asignaciones existentes. No se cambiaron, por el riesgo a esta altura: los nombres
+  de las claves primarias (`id` en lugar de `id_unidad` o `id_asignacion`), `id_sucursal` como codigo de texto, y
+  `fecha_alta` y `fecha_limite_rotacion` con hora. Esas filas del TFG se ajustan al software.
+
+### Burbuja y avisos de alertas
+
+A pedido de la autora, el menu muestra una burbuja con las alertas abiertas de cada area y, al ingresar o al aparecer una
+nueva, avisos emergentes: hasta 3, las mas graves primero, y un resumen del resto. P2 lista las mas graves (ver arriba).
+Las alertas se consultan al dibujar cada pantalla: una alerta nueva se avisa en la siguiente accion, no al instante.
+
+### Diferencias finales de P1 a P12 con las referencias
 
 Comparadas las capturas con `referencia_pantallas/`, quedan estas diferencias a proposito. Las anteriores de estas notas
 que anunciaban un agregado en una etapa siguiente se resolvieron como dice aqui.
@@ -360,7 +398,8 @@ que anunciaban un agregado en una etapa siguiente se resolvieron como dice aqui.
   al pie: Streamlit no permite fijarlos abajo sin alterar la barra lateral. "Reportes" no se construye: no tiene historia.
 - **P1:** suma la recuperacion de contraseña y el aviso de datos ficticios.
 - **P2 y P9:** el Administrador del sistema ve "Ejecutar control ahora" en la cabecera. P2 muestra tambien en service y en
-  venta.
+  venta, y de las alertas solo las cinco mas graves, con un boton a P9.
+- **P12:** no tiene referencia: es la pantalla del Administrador del sistema que pide la Tabla 30.
 - **P3:** el historial y los botones responden al estado real de la unidad; el mapa usa el fondo de Mapbox.
 - **P5:** la fecha es la del momento, salvo que se elija "Registrar con otra fecha y hora", y se agregan el nombre de un
   cliente nuevo y la pestaña de prestamos activos.

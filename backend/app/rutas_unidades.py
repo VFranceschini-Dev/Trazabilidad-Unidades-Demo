@@ -113,6 +113,19 @@ def listar(
     return [_out(sesion, u) for u in service.filtrar_por_perfil(sesion, usuario, unidades)]
 
 
+@router.get("/para-service", response_model=list[UnidadOut])
+def para_service(
+    usuario: Any = Depends(requerir_rol(Rol.RESP_POSVENTA.value)),
+    sesion: Session = Depends(get_session),
+) -> list[UnidadOut]:
+    """Tabla 30: solo Posventa registra el service, tambien de las unidades comerciales.
+    Del circuito comercial ve solo las que puede ingresar a service o sacar de el."""
+    unidades = service.listar_unidades(
+        sesion, estados_unidad=["DISPONIBLE", "EN_SERVICE"], circuito=Circuito.COMERCIAL
+    )
+    return [_out(sesion, u) for u in unidades]
+
+
 @router.get("/recientes", response_model=list[AltaRecienteOut])
 def recientes(
     limite: int = Query(default=5, ge=1, le=50),
@@ -160,6 +173,7 @@ def asignaciones(
                 responsable_nombre=responsable.nombre if responsable is not None else None,
                 fecha_desde=a.fecha_desde,
                 fecha_hasta=a.fecha_hasta,
+                motivo=a.motivo,
             )
         )
     return filas
@@ -282,7 +296,7 @@ def service_ingreso(
     id_unidad: int,
     datos: ServiceIngresoIn,
     request: Request,
-    usuario: Any = Depends(requerir_rol(Rol.RESP_POSVENTA.value, Rol.RESP_MKT_VENTAS.value)),
+    usuario: Any = Depends(requerir_rol(Rol.RESP_POSVENTA.value)),
     sesion: Session = Depends(get_session),
 ) -> MovimientoOut:
     """HU-07.5: DISPONIBLE -> EN_SERVICE."""
@@ -300,7 +314,7 @@ def service_fin(
     id_unidad: int,
     datos: ServiceFinIn,
     request: Request,
-    usuario: Any = Depends(requerir_rol(Rol.RESP_POSVENTA.value, Rol.RESP_MKT_VENTAS.value)),
+    usuario: Any = Depends(requerir_rol(Rol.RESP_POSVENTA.value)),
     sesion: Session = Depends(get_session),
 ) -> MovimientoOut:
     """HU-07.5: EN_SERVICE -> DISPONIBLE con km y proximo service actualizados."""

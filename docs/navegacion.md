@@ -17,6 +17,8 @@ que puede usar, con **Modo oscuro** y **Cerrar sesión**. La API aplica los mism
 | P8 Alta | | Sí | | Sí | | |
 | P9 Alertas | Sí | Sí | | Sí | Sí | Sí |
 | P10 Pase a venta | | Sí | | | | |
+| P11 Restablecer contraseña | Sí | Sí | Sí | Sí | Sí | Sí |
+| P12 Administración | Sí | | | | | |
 
 La sincronización con el DMS (HU-15) corre en segundo plano y no tiene pantalla.
 
@@ -36,9 +38,11 @@ La sincronización con el DMS (HU-15) corre en segundo plano y no tiene pantalla
 
 - **Rol:** Administrador del sistema, Marketing y Ventas, Posventa, Administración y Gerencia.
 - **Historias:** HU-12 y HU-13.
-- **Acciones:** filtrar por sucursal y circuito, ver indicadores, unidades con su responsable y alertas abiertas, y abrir
-  una ficha. El Administrador del sistema también puede ejecutar el control de alertas.
-- **Lleva a:** P3.
+- **Acciones:** filtrar por sucursal y circuito, ver indicadores, unidades con su responsable y las cinco alertas abiertas
+  más graves, y abrir una ficha. El Administrador del sistema también puede ejecutar el control de alertas. Al ingresar
+  aparecen los avisos de alertas.
+- **Lleva a:** P3; a P9, con el botón de las alertas o desde **Alertas** en el menú, con una burbuja que indica cuántas hay
+  abiertas.
 
 ## P3 · Ficha e historial de la unidad
 
@@ -48,7 +52,8 @@ La sincronización con el DMS (HU-15) corre en segundo plano y no tiene pantalla
 - **Historias:** HU-07 y HU-11.
 - **Acciones:** buscar por patente o VIN, y consultar datos, responsable, historial y ubicación. Según el rol y el estado
   de la unidad: asignar, reasignar, liberar, pasar a venta, registrar baja, registrar salida o regreso, prestar, registrar
-  devolución, e ingresar a service o cerrarlo.
+  devolución, e ingresar a service o cerrarlo (solo Posventa, que también lo registra para las unidades comerciales en
+  "Service de unidades del circuito comercial").
 - **Lleva a:** P4 (asignar o reasignar), P5 (prestar o devolver), P7 (salida o regreso) y P10 (pase a venta o baja).
 
 ## P4 · Asignación
@@ -121,3 +126,25 @@ La sincronización con el DMS (HU-15) corre en segundo plano y no tiene pantalla
 - **Acciones:** elegir la unidad, ver los controles previos y las actas pendientes, confirmar el pase a venta y registrar
   la baja. El pase se bloquea con actas pendientes o con un uso, préstamo o service en curso.
 - **Lleva a:** P3.
+
+## P11 · Restablecer contraseña
+
+![P11](capturas/claro/P11_restablecer_clave.png)
+
+- **Rol:** cualquier usuario que pidió recuperar su contraseña desde P1. Es una pantalla pública: se abre con el enlace
+  de un solo uso que llega al correo corporativo y vence a los 30 minutos.
+- **Historias:** HU-01 (política de contraseñas del apartado Seguridad).
+- **Acciones:** escribir dos veces la nueva contraseña y guardarla, o volver al ingreso sin cambiarla. Al guardarla se
+  cierran todas las sesiones abiertas de la cuenta.
+- **Lleva a:** P1.
+
+## P12 · Administración del sistema
+
+![P12](capturas/claro/P12_administracion.png)
+
+- **Rol:** Administrador del sistema (Tabla 30).
+- **Historias:** ninguna; cubre las funciones del administrador y los puntos 3, 5 y 7 de la seguridad del TFG.
+- **Acciones:** asignar un rol (queda fijado frente al DMS), desbloquear una cuenta, forzar el restablecimiento de una
+  contraseña, cambiar los parámetros (plazos de rotación, umbral del OCR, avisos de service y de multas), ver las copias
+  de respaldo y los últimos registros de auditoría con su IP.
+- **Lleva a:** las demás pantallas del administrador por el menú.

@@ -145,7 +145,7 @@ def _usuario_autenticado(sesion: Session, token: str) -> Any:
     return usuario
 
 
-def obtener_usuario(
+def usuario_con_sesion(
     credenciales: HTTPAuthorizationCredentials | None = Depends(_bearer),
     sesion: Session = Depends(get_session),
 ) -> Any:
@@ -157,6 +157,18 @@ def obtener_usuario(
             estado_http=401,
         )
     return _usuario_autenticado(sesion, credenciales.credentials)
+
+
+def obtener_usuario(usuario: Any = Depends(usuario_con_sesion)) -> Any:
+    """Con el cambio de clave pendiente solo quedan abiertas las rutas de /auth y /yo, que usan usuario_con_sesion."""
+    if usuario.debe_cambiar_clave:
+        raise ErrorDominio(
+            codigo="CAMBIO_CLAVE_OBLIGATORIO",
+            mensaje="Debe cambiar su contraseña antes de continuar.",
+            detalle=None,
+            estado_http=403,
+        )
+    return usuario
 
 
 def requerir_rol(*roles: str) -> Any:

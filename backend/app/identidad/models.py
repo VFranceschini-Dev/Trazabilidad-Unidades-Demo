@@ -47,6 +47,19 @@ class Usuario(Base):
     version_sesion: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     clave_cambiada_en: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     tema: Mapped[str] = mapped_column(String(10), default="claro", server_default="claro")
+    # El administrador fijo el rol: la sincronizacion con el DMS ya no lo cambia
+    rol_fijado: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+
+
+class ClaveAnterior(Base):
+    """Hashes de las claves reemplazadas: no se puede volver a ninguna de las tres anteriores."""
+
+    __tablename__ = "clave_anterior"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    id_usuario: Mapped[int] = mapped_column(ForeignKey("usuario.id"), index=True)
+    hash_clave: Mapped[str] = mapped_column(String(120))
+    reemplazada_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora_utc)
 
 
 class TokenRecuperacion(Base):

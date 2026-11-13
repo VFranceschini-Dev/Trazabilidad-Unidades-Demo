@@ -3,6 +3,9 @@
 TFG: *Plataforma Web para la Gestión y Trazabilidad de Unidades Demo en Concesionarias*
 (Licenciatura en Informática, Universidad Siglo 21). Todos los datos son ficticios (Ley 25.326).
 
+**Para evaluar el prototipo:** `INSTRUCTIVO_DemoTrak.pdf` explica cómo descargarlo y ponerlo en marcha, qué hace
+cada pantalla y cómo probarla, e incluye como anexo el guion de la demo y la navegación por pantallas.
+
 ## Puesta en marcha en 3 pasos
 
 Requisitos en Linux: **Docker Engine 24+ y Docker Compose v2**, `make` y `bash`. Nada más.
@@ -32,7 +35,7 @@ hay que detenerla antes. Todas las copias comparten el nombre de proyecto de `.e
 | `http://localhost:8082` | Traccar (posiciones GPS simuladas) |
 
 Otros objetivos del Makefile: `up`, `down`, `reset` (borra volúmenes), `seed`, `actas`, `gps`,
-`correo`, `test`, `capturas`, `paquete`, `logs`.
+`correo`, `test`, `capturas`, `instructivo`, `paquete`, `respaldo`, `logs`.
 
 ## Usuarios de prueba (solo para la demo)
 
@@ -54,11 +57,12 @@ Otros objetivos del Makefile: `up`, `down`, `reset` (borra volúmenes), `seed`, 
 
 El DMS simulado da de alta además un empleado dado de baja (`baja@demo.local`) para probar HU-15.2 y HU-01.4.
 
-Cada usuario puede elegir la apariencia con **Modo oscuro**, en el menú lateral; la elección se recuerda al volver a ingresar.
+Cada usuario puede elegir la apariencia con **Modo oscuro**, en el ingreso o en el menú lateral: se entra con el modo que
+muestra la pantalla, y ese navegador lo recuerda.
 
 ## Capturas
 
-`make capturas` guarda P1 a P10 en `docs/capturas/claro/`; con `CAPTURAS_TEMA=oscuro make capturas`, en
+`make capturas` guarda P1 a P10 y P12 en `docs/capturas/claro/`; con `CAPTURAS_TEMA=oscuro make capturas`, en
 `docs/capturas/oscuro/`. Sin `make`:
 
 ```bash
@@ -68,7 +72,12 @@ docker compose --profile capturas run --rm capturas
 ## Arquitectura
 
 Monolito modular FastAPI + PostgreSQL 16 + Streamlit + Nginx HTTPS, con servicios de apoyo:
-DMS simulado, n8n, GreenMail (correo de prueba) y Traccar (GPS). Ver `docs/especificacion.md`.
+DMS simulado, n8n, GreenMail (correo de prueba), Traccar (GPS) y el contenedor `respaldo`. Ver `docs/especificacion.md`.
+
+**Respaldo:** todos los días a las 23:30 el contenedor `respaldo` copia la base (`pg_dump`) y los PDF nuevos de las
+actas en un `.tar.gz`, conserva siete copias y avisa el resultado por correo a `sistemas@demo.local`. `make respaldo`
+(o `docker compose exec -T respaldo python3 /srv/respaldo.py --ahora`) hace una copia en el momento. El administrador
+las ve en **Administración** → **Respaldos**.
 
 **Historial inmutable de doble capa:** un trigger `BEFORE UPDATE OR DELETE` rechaza toda modificación
 de `evento_unidad`, y la API se conecta con un rol de base (`demo_app`) que solo tiene `SELECT, INSERT`
@@ -81,7 +90,10 @@ sobre esa tabla; el rol dueño (`demo_migraciones`) ejecuta las migraciones.
 - **Etapa 2 — operación diaria:** ✅ usos comerciales, préstamos por garantía, pantallas P5 y P7.
 - **Etapa 3 — circuito de infracciones:** ✅ correo, n8n, lectura de actas, bandeja y pantalla P6.
 - **Etapa 4 — ubicación, tablero y alertas:** ✅ Traccar con simulador, pantallas P2, P9 y P10, y mapa en P3.
-- **Etapa 5 — empaquetado y documentación:** en curso. Puesta en marcha en Windows y guion (`docs/guion_demo.md`) listos; faltan capturas, navegación, texto para el TFG y paquete.
+- **Ajustes al TFG final:** renovación de claves cada 180 días sin repetir las tres anteriores, aviso de bloqueo a
+  Sistemas, pantalla P12 del Administrador del sistema, respaldo diario, service solo por Posventa, alertas en P2 y
+  diccionario de datos (ver `docs/decisiones.md`).
+- **Etapa 5 — empaquetado y documentación:** guion (`docs/guion_demo.md`), pantallas (`docs/navegacion.md`, `docs/capturas/`), resultado de las pruebas (`tests/resultado_pruebas.txt`) y paquete (`make paquete`).
 
 ## Desarrollo
 
@@ -119,14 +131,41 @@ repite su número y no se duplica; otra es ilegible y queda para carga manual.
 
 ## Correo de la demo
 
-Los enlaces de recuperación y las claves temporales llegan a GreenMail, nunca a una casilla real.
+Los enlaces de recuperación, las claves temporales y los avisos a Sistemas (bloqueos y respaldos) llegan a GreenMail,
+nunca a una casilla real.
 `make correo PARA=mkt@demo.local` los muestra. Sin `make`:
 
 ```bash
 docker compose exec -T api python /srv/scripts/ver_correo.py mkt@demo.local
 ```
 
+## Reiniciar desde cero
+
+**Borra todos los datos de la demo.** Con `make`, `make reset` y luego `make demo`. Sin `make`:
+
+```bash
+docker compose down -v
+```
+
+Y volver a ejecutar `scripts\demo.ps1`.
+
+## Problemas frecuentes
+
+| Qué pasa | Qué hacer |
+| --- | --- |
+| `failed to connect to the docker API` | Docker Desktop no está en ejecución: abrirlo y esperar a que termine de iniciar. |
+| El navegador advierte que el sitio no es seguro | Es esperable: el certificado es autofirmado. Aceptar la advertencia para `https://localhost`. |
+| `port is already allocated` | Otro programa o copia de la demo usa el puerto 80 o 443: detenerlo con `docker compose stop`. |
+| PowerShell no permite ejecutar el script | Usar el comando exacto de esta guía, con `-ExecutionPolicy Bypass`. |
+| En Git Bash falla `/srv/scripts/...` con una ruta `C:/Program Files/Git` | Anteponer `MSYS_NO_PATHCONV=1` o usar PowerShell. |
+| Las actas no aparecen en **Infracciones** | n8n tarda unos minutos, más con las escaneadas o con poca CPU para Docker. Esperar y recargar. |
+| Una ficha no muestra el mapa | El fondo se descarga de internet; sin conexión, la localidad y las coordenadas siguen en texto. |
+| Traccar se detiene al iniciar (`Database is in a locked state` en su registro) | Docker se cerró de golpe. `docker compose stop traccar`, luego `docker compose run --rm --no-deps -v ./scripts:/srv/scripts:ro --entrypoint sh traccar /srv/scripts/desbloquear_traccar.sh` y `docker compose up -d traccar`. |
+| Aparecen datos de una copia anterior | Las copias con el mismo `COMPOSE_PROJECT_NAME` comparten la base: ver la puesta en marcha. |
+
 ## Pruebas
+
+El resultado de la última corrida y la cobertura están en `tests/resultado_pruebas.txt`.
 
 `make test` (o `scripts/test.ps1` en Windows) corre la suite **dentro de Docker** (servicio `test`
 del perfil `test`): unitarias, de integración y de aceptación por HU contra una base PostgreSQL

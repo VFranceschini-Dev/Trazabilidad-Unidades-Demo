@@ -24,15 +24,22 @@ class Settings(BaseSettings):
     intentos_maximos: int = 5
     bloqueo_minutos: int = 15
     validez_clave_temporal_horas: int = 48
+    # Seguridad, punto 3 del TFG: renovacion cada 180 dias y sin repetir las tres anteriores
+    renovacion_clave_dias: int = 180
+    claves_sin_repetir: int = 3
     validez_enlace_minutos: int = 30
     enlaces_por_hora: int = 3
 
     smtp_host: str = "mail"
     smtp_port: int = 3025
     correo_remitente: str = "sistemas@demo.local"
+    # Seguridad, punto 5 del TFG: casilla del area de Sistemas que recibe los avisos de bloqueo
+    correo_sistemas: str = "sistemas@demo.local"
     url_publica: str = "https://localhost"
 
     actas_dir: str = "/actas"
+    # Copias de la base y de los PDF que deja el contenedor de respaldo (Politica de respaldo del TFG)
+    respaldos_dir: str = "/respaldos"
 
     dms_api_url: str = "http://dms:8100"
     traccar_api_url: str = "http://traccar:8082"

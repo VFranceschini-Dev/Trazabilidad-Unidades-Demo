@@ -109,13 +109,12 @@ class AlertaVisible:
     puede_cerrar: bool
 
 
-def listar(sesion: Session, usuario: Any) -> list[AlertaVisible]:
+def listar(sesion: Session, usuario: Any, estado: Optional[str] = None) -> list[AlertaVisible]:
     """Cada area ve las suyas; Gerencia y el Administrador del sistema ven todas sin cerrarlas."""
-    filas = sesion.execute(
-        select(Alerta, UnidadDemo)
-        .outerjoin(UnidadDemo, UnidadDemo.id == Alerta.id_unidad)
-        .order_by(Alerta.fecha_creacion.desc(), Alerta.id_alerta.desc())
-    ).all()
+    consulta = select(Alerta, UnidadDemo).outerjoin(UnidadDemo, UnidadDemo.id == Alerta.id_unidad)
+    if estado:
+        consulta = consulta.where(Alerta.estado == estado)
+    filas = sesion.execute(consulta.order_by(Alerta.fecha_creacion.desc(), Alerta.id_alerta.desc())).all()
     visibles = []
     for alerta, unidad in filas:
         propia = _le_corresponde(usuario, alerta, unidad)

@@ -207,7 +207,8 @@ def alta_unidad(
 
 
 def _abrir_asignacion(
-    sesion: Session, unidad: UnidadDemo, id_responsable: int, id_sucursal: str, instante: datetime, evento_id: int
+    sesion: Session, unidad: UnidadDemo, id_responsable: int, id_sucursal: str, instante: datetime, evento_id: int,
+    motivo: Optional[str] = None,
 ) -> Asignacion:
     asig = Asignacion(
         id_unidad=unidad.id,
@@ -215,6 +216,7 @@ def _abrir_asignacion(
         id_sucursal=id_sucursal,
         fecha_desde=instante,
         id_evento_apertura=evento_id,
+        motivo=motivo,
     )
     sesion.add(asig)
     return asig
@@ -285,7 +287,7 @@ def asignar(
         precondiciones=tuple(precondiciones),
     )
     _cerrar_asignaciones_abiertas(sesion, unidad.id, evento.fecha_hora)
-    _abrir_asignacion(sesion, unidad, id_responsable, id_sucursal, evento.fecha_hora, evento.id_evento)
+    _abrir_asignacion(sesion, unidad, id_responsable, id_sucursal, evento.fecha_hora, evento.id_evento, motivo)
     unidad.id_sucursal = id_sucursal
     auditar(sesion, id_usuario=getattr(usuario, "id", None), accion="ASIGNACION", recurso=f"unidad:{unidad.id}", ip=ip, resultado="EXITO")
     return unidad, evento

@@ -13,9 +13,9 @@ from app.unidades.models import Circuito
 
 class AltaUnidadIn(BaseModel):
     vin: str = Field(min_length=17, max_length=17, description="17 caracteres")
-    patente: str = Field(min_length=5, max_length=10)
-    modelo: str
-    version: str
+    patente: str = Field(min_length=5, max_length=9)
+    modelo: str = Field(max_length=60)
+    version: str = Field(max_length=60)
     circuito: Circuito
     id_sucursal: str
     km_inicial: int = Field(ge=0)
@@ -85,7 +85,7 @@ class HistorialOut(BaseModel):
 class AsignacionIn(BaseModel):
     id_responsable: int
     id_sucursal: str
-    motivo: Optional[str] = None
+    motivo: Optional[str] = Field(default=None, max_length=200)
     fecha_hora: Optional[datetime] = None
 
 
@@ -127,6 +127,7 @@ class AsignacionHistorialOut(BaseModel):
     responsable_nombre: Optional[str] = None
     fecha_desde: datetime
     fecha_hasta: Optional[datetime] = None
+    motivo: Optional[str] = None
 
 
 class AltaRecienteOut(BaseModel):

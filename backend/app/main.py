@@ -21,6 +21,7 @@ from app.core import logs
 from app.core.config import settings
 from app.core.db import SessionLocal
 from app.core.excepciones import ErrorDominio
+from app.rutas_admin import router as router_admin
 from app.rutas_auth import router as router_auth
 from app.rutas_catalogos import router as router_catalogos
 from app.rutas_comercial import router as router_comercial
@@ -124,6 +125,7 @@ v1.include_router(router_infracciones)
 v1.include_router(router_gestion)
 v1.include_router(router_unidades)
 v1.include_router(router_sync)
+v1.include_router(router_admin)
 
 app = FastAPI(
     title="Plataforma de Trazabilidad de Unidades Demo",

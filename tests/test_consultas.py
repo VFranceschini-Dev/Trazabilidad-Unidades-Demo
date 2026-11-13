@@ -5,6 +5,7 @@ from __future__ import annotations
 import itertools
 from typing import Any
 
+import pytest
 from sqlalchemy.orm import Session
 
 from app.identidad.models import Rol, Usuario
@@ -111,6 +112,7 @@ def test_asignar_guarda_motivo_y_aparece_en_asignaciones(client, sesion, hash_pr
     filas = client.get(f"/api/v1/unidades/{unidad['id']}/asignaciones", headers=cab).json()
     assert len(filas) == 1
     assert filas[0]["responsable_nombre"] == base.asesor.nombre
+    assert filas[0]["motivo"] == "Demanda de la zona"  # Tabla 25: motivo en la asignacion
     assert filas[0]["fecha_hasta"] is None
     # La asignacion quedo grabada: la ficha la ve en una consulta posterior
     ficha = client.get(f"/api/v1/unidades/{unidad['id']}", headers=cab).json()
@@ -158,12 +160,17 @@ def test_liberar_vuelve_a_disponible_y_persiste(client, sesion, hash_pruebas, ba
 
 
 def test_ingreso_y_fin_de_service_persisten(client, sesion, hash_pruebas, base) -> None:
+    """Tabla 30: solo Posventa registra el service, tambien el de una unidad comercial."""
     cab = _cabeceras(client, sesion, hash_pruebas, Rol.RESP_MKT_VENTAS)
+    pos = _cabeceras(client, sesion, hash_pruebas, Rol.RESP_POSVENTA)
     unidad = _alta(client, cab)
     ruta = f"/api/v1/unidades/{unidad['id']}"
-    assert client.post(f"{ruta}/service/ingreso", json={}, headers=cab).status_code == 200
+    assert client.post(f"{ruta}/service/ingreso", json={}, headers=cab).status_code == 403
+    para_service = [u["id"] for u in client.get("/api/v1/unidades/para-service", headers=pos).json()]
+    assert unidad["id"] in para_service
+    assert client.post(f"{ruta}/service/ingreso", json={}, headers=pos).status_code == 200
     assert client.get(ruta, headers=cab).json()["unidad"]["estado_actual"] == "EN_SERVICE"
-    r = client.post(f"{ruta}/service/fin", json={"km": 900, "proximo_service_km": 10900}, headers=cab)
+    r = client.post(f"{ruta}/service/fin", json={"km": 900, "proximo_service_km": 10900}, headers=pos)
     assert r.status_code == 200, r.text
     datos = client.get(ruta, headers=cab).json()["unidad"]
     assert (datos["estado_actual"], datos["km_actual"], datos["km_proximo_service"]) == ("DISPONIBLE", 900, 10900)
@@ -193,3 +200,48 @@ def test_asesor_no_puede_asignar_ni_liberar(client, sesion, hash_pruebas, base) 
         ("liberar", {}),
     ):
         assert client.post(f"/api/v1/unidades/{unidad['id']}/{ruta}", json=cuerpo, headers=cab).status_code == 403
+
+
+def test_hu02_3_alta_informa_los_campos_faltantes(client, sesion, hash_pruebas, base) -> None:
+    cab = _cabeceras(client, sesion, hash_pruebas, Rol.RESP_MKT_VENTAS)
+    n = next(_contador)
+    cuerpo = {"vin": f"1FTFW1E80PFC{n:05d}", "patente": f"CS{n:04d}Q", "modelo": "Ranger", "version": "XLS"}
+    r = client.post("/api/v1/unidades", json=cuerpo, headers=cab)
+    assert r.status_code == 422
+    assert r.json()["mensaje"] == "Faltan campos obligatorios."
+    assert set(r.json()["detalle"]["campos"]) == {"circuito", "id_sucursal", "km_inicial"}
+
+
+def test_hu07_1_y_2_ficha_e_historial_completos(client, sesion, hash_pruebas, base) -> None:
+    cab = _cabeceras(client, sesion, hash_pruebas, Rol.RESP_MKT_VENTAS)
+    unidad = _alta(client, cab, km_proximo_service=10000)
+    ruta = f"/api/v1/unidades/{unidad['id']}"
+    r = client.post(f"{ruta}/asignaciones", json={"id_responsable": base.asesor.id, "id_sucursal": "SC01"}, headers=cab)
+    assert r.status_code == 200, r.text
+    ficha = client.get(ruta, headers=cab).json()
+    assert ficha["responsable_actual"]["identificador"] == base.asesor.id
+    datos = ficha["unidad"]
+    assert (datos["estado_actual"], datos["km_actual"], datos["km_proximo_service"]) == ("ASIGNADA", 50, 10000)
+    assert datos["fecha_limite_rotacion"] is not None
+    eventos = client.get(f"{ruta}/historial", headers=cab).json()["eventos"]
+    assert [e["tipo_evento"] for e in eventos] == ["ASIGNACION", "ALTA"]  # el mas reciente primero
+    assert all(e["fecha_hora"] and e["usuario_nombre"] and e["origen"] == "WEB" for e in eventos)
+
+
+@pytest.mark.parametrize("rol", [Rol.ADMIN, Rol.GERENCIA])
+def test_tabla30_administrador_y_gerencia_no_operan_unidades(client, sesion, hash_pruebas, base, rol) -> None:
+    unidad = _alta(client, _cabeceras(client, sesion, hash_pruebas, Rol.RESP_MKT_VENTAS))
+    cab = _cabeceras(client, sesion, hash_pruebas, rol)
+    ruta = f"/api/v1/unidades/{unidad['id']}"
+    n = next(_contador)
+    alta = {
+        "vin": f"1FTFW1E80PFC{n:05d}", "patente": f"CS{n:04d}Q", "modelo": "Ranger", "version": "XLS",
+        "circuito": "COMERCIAL", "id_sucursal": "SC01", "km_inicial": 50,
+    }
+    assert client.post("/api/v1/unidades", json=alta, headers=cab).status_code == 403  # valida los datos antes que el rol
+    for destino in (
+        f"{ruta}/asignaciones", f"{ruta}/liberar", f"{ruta}/service/ingreso", f"{ruta}/pase-venta",
+        f"{ruta}/baja", "/api/v1/usos/salida", "/api/v1/prestamos",
+    ):
+        assert client.post(destino, json={}, headers=cab).status_code == 403, destino
+    assert client.get(ruta, headers=cab).status_code == 200  # consultar, si puede

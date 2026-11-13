@@ -32,14 +32,15 @@ from componentes.ui import (  # noqa: E402
     titulo_seccion,
 )
 
-st.set_page_config(page_title="Ficha de unidad — Parque Demo", layout="wide", page_icon=FAVICON_RUTA)
+st.set_page_config(page_title="Ficha de unidad — DemoTrak", layout="wide", page_icon=FAVICON_RUTA)
 inyectar_estilos()
 
 if not st.session_state.get("token"):
     st.switch_page("paginas/p1_inicio_sesion.py")
 
 ROLES_ASIGNACION = {"RESP_MKT_VENTAS"}
-ROLES_SERVICE = {"RESP_MKT_VENTAS", "RESP_POSVENTA"}
+# Tabla 30: el ingreso y la salida de service los registra solo Posventa
+ROLES_SERVICE = {"RESP_POSVENTA"}
 
 TITULOS_EVENTO = {
     "ALTA": "Alta de unidad demo",
@@ -106,6 +107,48 @@ def post_y_recargar(ruta: str, cuerpo: dict[str, Any], exito: str) -> None:
     st.error(detalle_error(respuesta))
 
 
+def form_fin_service(id_unidad: int, km_actual: int, clave: str) -> None:
+    with st.form(clave):
+        km_egreso = st.number_input("Kilometraje al egreso", min_value=km_actual, value=km_actual, step=1)
+        proximo = st.number_input("Próximo service (km)", min_value=0, value=int(km_actual) + 10000, step=100)
+        if st.form_submit_button("Confirmar fin de service", type="primary"):
+            post_y_recargar(
+                f"/unidades/{id_unidad}/service/fin",
+                {"km": int(km_egreso), "proximo_service_km": int(proximo)},
+                "Service cerrado.",
+            )
+
+
+def service_comercial() -> None:
+    """Posventa no ve las unidades comerciales en la lista: el bloque no depende de la búsqueda de la ficha."""
+    if rol_actual() not in ROLES_SERVICE:
+        return
+    estado_c, comerciales = get("/unidades/para-service")
+    with st.container(border=True):
+        titulo_seccion("Service de unidades del circuito comercial")
+        if estado_c != 200:
+            st.error(detalle_error(comerciales))
+        elif comerciales:
+            por_id = {c["id"]: c for c in comerciales}
+            col_unidad, col_accion = st.columns([3, 1], vertical_alignment="bottom")
+            elegida = col_unidad.selectbox(
+                "Unidad comercial",
+                list(por_id),
+                format_func=lambda i: f"{por_id[i]['patente']} · {por_id[i]['modelo']} · {por_id[i]['estado_actual'].replace('_', ' ')}",
+                key="sel_service_comercial",
+            )
+            c = por_id[elegida]
+            if c["estado_actual"] == "DISPONIBLE":
+                if col_accion.button("Ingresar a service", key="ingreso_comercial", use_container_width=True):
+                    post_y_recargar(f"/unidades/{elegida}/service/ingreso", {}, "Unidad ingresada a service.")
+            elif col_accion.button("Fin de service", key="fin_comercial", type="primary", use_container_width=True):
+                st.session_state["fin_service_unidad"] = elegida
+            if st.session_state.get("fin_service_unidad") == elegida:
+                form_fin_service(elegida, c["km_actual"], "form_fin_service_comercial")
+        else:
+            st.caption("No hay unidades comerciales disponibles ni en service.")
+
+
 try:
     menu_lateral(P3)
 
@@ -116,6 +159,7 @@ try:
         st.stop()
     if not unidades:
         st.info("No hay unidades que coincidan con la búsqueda.")
+        service_comercial()
         st.stop()
     u_lista = selector_unidad(unidades, "Unidad", "sel_unidad")
     id_unidad = u_lista["id"]
@@ -183,15 +227,7 @@ try:
                 st.session_state["fin_service_unidad"] = id_unidad
 
         if st.session_state.get("fin_service_unidad") == id_unidad:
-            with st.form("form_fin_service"):
-                km_egreso = st.number_input("Kilometraje al egreso", min_value=u["km_actual"], value=u["km_actual"], step=1)
-                proximo = st.number_input("Próximo service (km)", min_value=0, value=int(u["km_actual"]) + 10000, step=100)
-                if st.form_submit_button("Confirmar fin de service", type="primary"):
-                    post_y_recargar(
-                        f"/unidades/{id_unidad}/service/fin",
-                        {"km": int(km_egreso), "proximo_service_km": int(proximo)},
-                        "Service cerrado.",
-                    )
+            form_fin_service(id_unidad, u["km_actual"], "form_fin_service")
 
     with col_datos, st.container(border=True):
         titulo_seccion("Ubicación (Traccar)")
@@ -225,5 +261,7 @@ try:
             st.markdown(f'<div class="linea-tiempo">{eventos}</div>', unsafe_allow_html=True)
         else:
             st.error(detalle_error(historial))
+
+    service_comercial()
 except SesionVencida:
     st.switch_page("paginas/p1_inicio_sesion.py")

@@ -68,6 +68,13 @@ def _recargar(fabrica_sesion: Any, id_usuario: int) -> Usuario:
         return ses.get(Usuario, id_usuario)
 
 
+def test_hu01_4_usuario_dado_de_baja_no_puede_ingresar(client, sesion, hash_pruebas) -> None:
+    usuario = _crear_usuario(sesion, hash_pruebas, activo=False)
+    r = _ingresar(client, usuario.correo)
+    assert r.status_code == 401
+    assert "token" not in r.json()
+
+
 def test_tema_se_guarda_por_usuario_y_vuelve_al_ingresar(client, sesion, hash_pruebas) -> None:
     usuario, otro = _crear_usuario(sesion, hash_pruebas), _crear_usuario(sesion, hash_pruebas)
     assert _ingresar(client, usuario.correo).json()["usuario"]["tema"] == "claro"

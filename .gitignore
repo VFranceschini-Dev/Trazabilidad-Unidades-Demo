@@ -13,6 +13,7 @@ __pycache__/
 htmlcov/
 dist/
 build/
+demotrack.zip
 .venv/
 venv/
 .vscode/
@@ -25,3 +26,10 @@ Thumbs.db
 # Certificado autofirmado local (incluye clave privada) y configuracion local de Qwen
 nginx/certs/
 .qwen/
+
+# Revision del texto del TFG con la catedra: no es parte de la demo
+docs/comparacion_correcciones_entrega3.md
+docs/verificacion_tfg_lineamientos.md
+
+# Grabacion del recorrido (scripts/video_demo.py): pesa y se regenera
+video/

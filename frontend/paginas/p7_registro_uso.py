@@ -28,7 +28,7 @@ from componentes.ui import (  # noqa: E402
     tabla,
 )
 
-st.set_page_config(page_title="Registrar uso — Parque Demo", layout="centered", page_icon=FAVICON_RUTA)
+st.set_page_config(page_title="Registrar uso — DemoTrak", layout="centered", page_icon=FAVICON_RUTA)
 inyectar_estilos()
 
 if not st.session_state.get("token"):

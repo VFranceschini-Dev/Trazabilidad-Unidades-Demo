@@ -1,4 +1,7 @@
-"""P2. Tablero del parque demo (HU-12 y HU-13). Réplica de P2_tablero.png."""
+"""P2. Tablero del parque demo (HU-12 y HU-13). Réplica de P2_tablero.png.
+
+Como afirma el TFG, el tablero muestra las alertas abiertas: las más graves primero y el resto en P9.
+"""
 
 from __future__ import annotations
 
@@ -13,21 +16,26 @@ import streamlit as st  # noqa: E402
 
 from cliente_api import SesionVencida, detalle_error, get, post  # noqa: E402
 from componentes.ui import (  # noqa: E402
-    COLOR_ALERTA,
     FAVICON_RUTA,
-    NOMBRE_ALERTA,
     P2,
     P3,
+    P9,
+    COLOR_ALERTA,
+    NOMBRE_ALERTA,
     ZONA,
+    alertas_abiertas,
     chip_estado,
     inyectar_estilos,
     menu_lateral,
+    ordenar_alertas,
     regla,
     rol_actual,
     titulo_seccion,
 )
 
-st.set_page_config(page_title="Tablero — Parque Demo", layout="wide", page_icon=FAVICON_RUTA)
+ALERTAS_EN_TABLERO = 5
+
+st.set_page_config(page_title="Tablero — DemoTrak", layout="wide", page_icon=FAVICON_RUTA)
 inyectar_estilos()
 
 if not st.session_state.get("token"):
@@ -103,19 +111,21 @@ try:
         else:
             st.caption("No hay unidades con estos filtros.")
 
-    with st.container(border=True):
-        titulo_seccion("Alertas abiertas")
-        _, respuesta = get("/alertas")
-        abiertas = [a for a in respuesta["alertas"] if a["estado"] == "ABIERTA"]
-        if id_sucursal:
-            abiertas = [a for a in abiertas if a["id_sucursal"] == id_sucursal]
-        if circuito:
-            abiertas = [a for a in abiertas if a["circuito"] == circuito]
-        for alerta in abiertas:
-            regla(f"{NOMBRE_ALERTA.get(alerta['tipo_alerta'], alerta['tipo_alerta'])} · {alerta['mensaje']}", COLOR_ALERTA.get(alerta["tipo_alerta"], "info"))
-        if not abiertas:
-            st.caption("No hay alertas abiertas.")
-        else:
-            st.caption("Se cierran en la pantalla Alertas, con un usuario del área que las resuelve.")
+    todas_abiertas = alertas_abiertas()
+    if todas_abiertas is not None:
+        with st.container(border=True):
+            titulo_seccion("Alertas abiertas")
+            abiertas = ordenar_alertas([
+                a for a in todas_abiertas
+                if (not id_sucursal or a["id_sucursal"] == id_sucursal)
+                and (not circuito or a["circuito"] == circuito)
+            ])
+            for alerta in abiertas[:ALERTAS_EN_TABLERO]:
+                nombre = NOMBRE_ALERTA.get(alerta["tipo_alerta"], alerta["tipo_alerta"])
+                regla(f"{nombre} · {alerta['mensaje']}", COLOR_ALERTA.get(alerta["tipo_alerta"], "info"))
+            if not abiertas:
+                st.caption("No hay alertas abiertas.")
+            elif st.button(f"Ver las {len(abiertas)} alertas en la pantalla Alertas", key="p2_ver_alertas"):
+                st.switch_page(P9)
 except SesionVencida:
     st.switch_page("paginas/p1_inicio_sesion.py")

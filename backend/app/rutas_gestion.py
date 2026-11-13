@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
@@ -193,11 +193,12 @@ def tablero(
 
 @router.get("/alertas", response_model=AlertasOut)
 def listar_alertas(
+    estado: Optional[Literal["ABIERTA", "CERRADA"]] = None,
     usuario: Any = Depends(requerir_rol(*(r.value for r in ROLES_TABLERO))),
     sesion: Session = Depends(get_session),
 ) -> AlertasOut:
     filas = []
-    for v in control_alertas.listar(sesion, usuario):
+    for v in control_alertas.listar(sesion, usuario, estado):
         a = v.alerta
         cerrador = sesion.get(Usuario, a.id_usuario_cierre) if a.id_usuario_cierre else None
         filas.append(

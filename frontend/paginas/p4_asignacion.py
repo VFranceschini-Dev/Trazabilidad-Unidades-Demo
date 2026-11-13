@@ -1,6 +1,7 @@
 """P4. Asignación de unidad (HU-03). Réplica de P4_asignacion.png.
 
-La regla sobre infracciones pendientes de la referencia se agrega con las actas (etapa 3).
+Como describe el TFG (Figura 9): a la derecha, las reglas controladas antes de habilitar la
+confirmación y las asignaciones anteriores de la unidad.
 """
 
 from __future__ import annotations
@@ -28,7 +29,7 @@ from componentes.ui import (  # noqa: E402
     titulo_seccion,
 )
 
-st.set_page_config(page_title="Asignación — Parque Demo", layout="wide", page_icon=FAVICON_RUTA)
+st.set_page_config(page_title="Asignación — DemoTrak", layout="wide", page_icon=FAVICON_RUTA)
 inyectar_estilos()
 
 if not st.session_state.get("token"):
@@ -58,7 +59,9 @@ try:
         st.info("No hay unidades del circuito comercial disponibles o asignadas.")
         st.stop()
 
-    with st.container(border=True):
+    col_form, col_reglas = st.columns(2, gap="medium")
+
+    with col_form, st.container(border=True):
         titulo_seccion("Nueva asignación")
         u = selector_unidad(unidades, "Unidad", "sel_unidad_p4")
         reasignar = u["estado_actual"] == "ASIGNADA"
@@ -98,7 +101,7 @@ try:
             responsable and responsable["activo"] and responsable["id_sucursal"] == id_sucursal
         )
 
-        col_confirmar, col_cancelar, _ = st.columns([3, 2, 3])
+        col_confirmar, col_cancelar = st.columns(2)
         confirmada = col_confirmar.button(
             "Confirmar reasignación" if reasignar else "Confirmar asignación",
             type="primary",
@@ -115,9 +118,9 @@ try:
         )
         if estado_r == 200:
             st.switch_page(P3)
-        st.error(detalle_error(cuerpo_r))
+        col_form.error(detalle_error(cuerpo_r))
 
-    with st.container(border=True):
+    with col_reglas, st.container(border=True):
         titulo_seccion("Reglas verificadas")
         if reasignar:
             regla("La unidad está ASIGNADA: al confirmar se cierra la asignación vigente y se abre la nueva.", "info")
@@ -140,18 +143,17 @@ try:
         if cantidad:
             regla(f"La sucursal de destino ya tiene {cantidad} unidades asignadas.", "aviso")
 
-    with st.container(border=True):
+    with col_reglas, st.container(border=True):
         titulo_seccion("Asignaciones anteriores de la unidad")
         _, anteriores = get(f"/unidades/{u['id']}/asignaciones")
         if anteriores:
             tabla(
-                ["Sucursal", "Responsable", "Desde", "Hasta"],
+                ["Sucursal y responsable", "Período", "Motivo"],
                 [
                     [
-                        a.get("sucursal_nombre") or a["id_sucursal"],
-                        a.get("responsable_nombre") or "—",
-                        mostrar_dia(a["fecha_desde"]),
-                        mostrar_dia(a.get("fecha_hasta")),
+                        f"{a.get('sucursal_nombre') or a['id_sucursal']} · {a.get('responsable_nombre') or '—'}",
+                        f"{mostrar_dia(a['fecha_desde'])} – {mostrar_dia(a.get('fecha_hasta')) if a.get('fecha_hasta') else 'vigente'}",
+                        a.get("motivo") or "—",
                     ]
                     for a in anteriores
                 ],

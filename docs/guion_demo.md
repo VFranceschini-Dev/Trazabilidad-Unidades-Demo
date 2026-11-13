@@ -56,10 +56,17 @@ las que ya existen no se duplican y la ilegible suma una fila más para carga ma
 
 ## 5. El tablero · P2 · `gerencia@demo.local`
 
-Al ingresar se abre el **Tablero**: indicadores, unidades con su responsable actual y alertas abiertas, con filtros
-por sucursal y circuito. Gerencia consulta las alertas, pero no las cierra.
+Al ingresar aparecen los avisos de alertas y se abre el **Tablero**: indicadores, unidades con su responsable actual y las
+alertas abiertas más graves, con filtros por sucursal y circuito. La burbuja del menú indica cuántas hay: en **Alertas**,
+Gerencia las consulta, pero no las cierra.
 
 ## 6. Pase a venta bloqueado · P10 · `mkt@demo.local`
 
 Abrir **Pase a venta y baja** y elegir **AG007HI**. **Controles previos** indica el acta pendiente 2026-110003 y
 **Confirmar pase a venta** queda deshabilitado.
+
+## 7. Administración del sistema · P12 · `admin@demo.local` (opcional)
+
+Abrir **Administración**. En **Respaldos** está la copia del día; en **Auditoría**, los ingresos y operaciones del
+recorrido con su IP; en **Parámetros**, los plazos y umbrales con su rango; y en **Usuarios**, el rol, el desbloqueo y el
+restablecimiento forzado de cada cuenta. No hace falta confirmar nada.

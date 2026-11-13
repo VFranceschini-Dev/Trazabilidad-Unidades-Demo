@@ -34,6 +34,8 @@ class TemaIn(BaseModel):
 class IngresarOut(BaseModel):
     token: str
     debe_cambiar_clave: bool
+    # La contraseña cumplio los dias de renovacion: el cambio es obligatorio, como en el primer ingreso
+    clave_vencida: bool = False
     usuario: UsuarioOut
 
 

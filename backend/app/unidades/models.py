@@ -37,11 +37,11 @@ class UnidadDemo(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     vin: Mapped[str] = mapped_column(CHAR(17), unique=True)
-    patente: Mapped[str] = mapped_column(String(10), unique=True, index=True)
+    patente: Mapped[str] = mapped_column(String(9), unique=True, index=True)
     modelo: Mapped[str] = mapped_column(String(60))
-    version: Mapped[str] = mapped_column(String(80))
+    version: Mapped[str] = mapped_column(String(60))
     # VARCHAR en la base; SAEnum convierte al leer para que unidad.circuito sea Circuito y no str
-    circuito: Mapped[Circuito] = mapped_column(SAEnum(Circuito, native_enum=False, length=20), index=True)
+    circuito: Mapped[Circuito] = mapped_column(SAEnum(Circuito, native_enum=False, length=10), index=True)
     estado_actual: Mapped[str] = mapped_column(String(20), default="DISPONIBLE", index=True)
     id_sucursal: Mapped[str] = mapped_column(String(10), ForeignKey("sucursal.codigo"))
     km_actual: Mapped[int] = mapped_column(Integer, default=0)
@@ -65,7 +65,7 @@ class EventoUnidad(Base):
     estado_nuevo: Mapped[str] = mapped_column(String(20))
     fecha_hora: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False)
     id_usuario: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey("usuario.id"), nullable=True)
-    origen: Mapped[str] = mapped_column(String(10))            # API | N8N | TRACCAR | DMS
+    origen: Mapped[str] = mapped_column(String(10))            # WEB | N8N | TRACCAR | DMS
     carga_diferida: Mapped[bool] = mapped_column(Boolean, default=False)
     datos: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
 
@@ -95,3 +95,4 @@ class Asignacion(Base):
     fecha_desde: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False)
     fecha_hasta: Mapped[Optional[datetime]] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
     id_evento_apertura: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
+    motivo: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)

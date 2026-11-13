@@ -362,10 +362,10 @@ def test_posicion_cercana_tolera_sin_dispositivo_y_traccar_caido(monkeypatch) ->
 # --- HU-12 --------------------------------------------------------------------------
 
 
-def test_hu12_indicadores_filtros_y_responsable(client, sesion, hash_pruebas, mkt, base) -> None:
+def test_hu12_indicadores_filtros_y_responsable(client, sesion, hash_pruebas, mkt, posventa, base) -> None:
     gerencia, _ = _usuario(client, sesion, hash_pruebas, Rol.GERENCIA)
     unidad = _alta(client, mkt, sucursal="SC03")
-    client.post(f"/api/v1/unidades/{unidad['id']}/service/ingreso", json={}, headers=mkt)
+    client.post(f"/api/v1/unidades/{unidad['id']}/service/ingreso", json={}, headers=posventa)
     _acta(sesion, unidad["patente"])
     _acta(sesion, unidad["patente"], estado="IMPUTADA", id_unidad=unidad["id"])
     _acta(sesion, unidad["patente"], estado="PAGADA", id_unidad=unidad["id"])
@@ -490,6 +490,10 @@ def test_hu13_5_cierre_registra_quien_y_vuelve_si_sigue_el_problema(client, sesi
     cerrada = next(a for a in client.get("/api/v1/alertas", headers=cab).json()["alertas"] if a["id_alerta"] == alerta["id_alerta"])
     assert (cerrada["cerrada_por"], cerrada["accion_realizada"], cerrada["puede_cerrar"]) == (usuario.nombre, "Se rotó la unidad", False)
     assert cerrada["fecha_cierre"] is not None
+    def ids(estado: str) -> list[int]:
+        return [a["id_alerta"] for a in client.get("/api/v1/alertas", params={"estado": estado}, headers=cab).json()["alertas"]]
+    assert alerta["id_alerta"] in ids("CERRADA") and alerta["id_alerta"] not in ids("ABIERTA")
+    assert client.get("/api/v1/alertas", params={"estado": "OTRO"}, headers=cab).status_code == 422
     control_alertas.ejecutar_control(sesion)
     sesion.commit()
     assert len(_alertas(fabrica_sesion, tipo_alerta="ROTACION_VENCIDA", id_unidad=unidad["id"])) == 1
@@ -618,7 +622,7 @@ def test_pase_en_service_y_roles(client, mkt, posventa) -> None:
     unidad = _alta(client, mkt)
     ruta = f"/api/v1/unidades/{unidad['id']}"
     assert client.post(f"{ruta}/pase-venta", json={"motivo": "x"}, headers=posventa).status_code == 403
-    client.post(f"{ruta}/service/ingreso", json={}, headers=mkt)
+    client.post(f"{ruta}/service/ingreso", json={}, headers=posventa)
     assert client.post(f"{ruta}/pase-venta", json={"motivo": "x"}, headers=mkt).status_code == 409
     assert client.post(f"{ruta}/baja", json={"motivo": "VENTA_USADO"}, headers=mkt).status_code == 409
 

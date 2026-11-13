@@ -26,5 +26,6 @@ Paso "datos de prueba" { docker compose exec -T api python /srv/scripts/seed.py 
 Paso "posiciones GPS" { docker compose exec -T api python /srv/scripts/simular_gps.py }
 Paso "actas: generar" { docker compose exec -T api python /srv/scripts/generar_actas.py }
 Paso "actas: enviar" { docker compose exec -T api python /srv/scripts/enviar_actas.py }
+Paso "respaldo inicial" { docker compose exec -T respaldo python3 /srv/respaldo.py --ahora }
 Write-Output "== demo lista: https://localhost - https://localhost/api/v1/docs - http://localhost:5678 (n8n) =="
 exit 0

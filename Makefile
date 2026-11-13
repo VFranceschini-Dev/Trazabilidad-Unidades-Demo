@@ -3,7 +3,7 @@ COMPOSE := docker compose
 # Git Bash en Windows convertiria /srv/scripts/... en una ruta de Windows
 export MSYS_NO_PATHCONV := 1
 
-.PHONY: demo up down reset seed migrar actas gps correo test capturas paquete logs nginx-cert
+.PHONY: demo up down reset seed migrar actas gps correo test capturas instructivo video paquete logs nginx-cert respaldo
 
 ## demo: todo desde cero (.env + certificado + build + up + migrar + seed + actas)
 demo: nginx-cert
@@ -13,6 +13,7 @@ demo: nginx-cert
 	$(MAKE) seed
 	$(MAKE) gps
 	$(MAKE) actas
+	$(MAKE) respaldo
 	@echo "== demo lista: https://localhost · https://localhost/api/v1/docs · http://localhost:5678 (n8n) =="
 
 up:
@@ -35,6 +36,10 @@ migrar:
 seed:
 	$(COMPOSE) exec -T api python /srv/scripts/seed.py
 
+## respaldo: copia de la base y de los PDF ahora, sin esperar a las 23:30
+respaldo:
+	$(COMPOSE) exec -T respaldo python3 /srv/respaldo.py --ahora
+
 ## Objetivos de etapas siguientes: avisan y terminan bien mientras no exista su script
 actas:
 	@if [ -f scripts/generar_actas.py ]; then \
@@ -56,9 +61,16 @@ test:
 capturas:
 	$(COMPOSE) --profile capturas run --rm capturas
 
+## instructivo: INSTRUCTIVO_DemoTrak.pdf (guia de evaluacion, guion y navegacion)
+instructivo:
+	$(COMPOSE) --profile instructivo run --rm instructivo
+
+## video: graba el recorrido de la demo (opera sobre los datos; ver docs/guion_video.md)
+video:
+	$(COMPOSE) --profile video run --rm video
+
 paquete:
-	@if [ -f scripts/empaquetar.py ]; then python scripts/empaquetar.py; \
-	else echo "== paquete: se agrega en la etapa de empaquetado =="; fi
+	bash scripts/empaquetar.sh
 
 logs:
 	$(COMPOSE) logs -f --tail=100

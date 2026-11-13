@@ -9,6 +9,7 @@ from __future__ import annotations
 import os
 import random
 import sys
+import time
 from datetime import datetime, timedelta, timezone
 from math import cos, pi, sin
 
@@ -83,11 +84,15 @@ def enviar(unidad: UnidadDemo, sesion, ahora: datetime) -> int:
     puntos.append((ahora, base[0], base[1]))
 
     for momento, latitud, longitud in sorted(puntos):
-        httpx.post(
-            OSMAND,
-            params={"id": unidad.patente, "lat": latitud, "lon": longitud, "timestamp": int(momento.timestamp()), "speed": 0},
-            timeout=10,
-        ).raise_for_status()
+        parametros = {"id": unidad.patente, "lat": latitud, "lon": longitud, "timestamp": int(momento.timestamp()), "speed": 0}
+        for intento in range(5):  # Traccar recien iniciado puede demorar las primeras posiciones
+            try:
+                httpx.post(OSMAND, params=parametros, timeout=30).raise_for_status()
+                break
+            except httpx.TransportError:
+                if intento == 4:
+                    raise
+                time.sleep(5)
     return len(puntos)
 
 

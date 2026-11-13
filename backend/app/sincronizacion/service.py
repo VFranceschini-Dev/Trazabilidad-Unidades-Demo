@@ -65,7 +65,8 @@ def _sincronizar_empleado(
         return
 
     cambio = False
-    rol_nuevo = Rol[emp.rol] if emp.rol in Rol.__members__ else existente.rol
+    # Si el administrador fijo el rol (Tabla 30), el DMS ya no lo cambia
+    rol_nuevo = Rol[emp.rol] if emp.rol in Rol.__members__ and not existente.rol_fijado else existente.rol
     for atributo, valor in (
         ("nombre", emp.nombre),
         ("correo", emp.correo),
@@ -134,7 +135,7 @@ def sincronizar(sesion: Session, adaptador: DMSAdapter, usuario: Any) -> Resulta
     for destino, temporal in temporales:
         correo.enviar(
             destino,
-            "Su cuenta de Parque Demo",
+            "Su cuenta de DemoTrak",
             f"Su contraseña temporal es: {temporal}\n\n"
             f"Vale {settings.validez_clave_temporal_horas} horas y un solo uso: "
             f"deberá reemplazarla al ingresar en {settings.url_publica}.",
