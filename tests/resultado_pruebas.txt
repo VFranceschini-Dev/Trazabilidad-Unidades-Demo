@@ -1,8 +1,8 @@
 ........................................................................ [ 23%]
-........................................................................ [ 47%]
-........................................................................ [ 71%]
-........................................................................ [ 94%]
-................                                                         [100%]
+........................................................................ [ 46%]
+........................................................................ [ 69%]
+........................................................................ [ 92%]
+.......................                                                  [100%]
 =============================== warnings summary ===============================
 ../usr/local/lib/python3.12/site-packages/passlib/utils/__init__.py:854
   /usr/local/lib/python3.12/site-packages/passlib/utils/__init__.py:854: DeprecationWarning: 'crypt' is deprecated and slated for removal in Python 3.13
@@ -28,7 +28,7 @@ backend/app/comercial/service.py            67      1    99%   127
 backend/app/core/__init__.py                 0      0   100%
 backend/app/core/alertas.py                 37      2    95%   44-45
 backend/app/core/auditoria.py               19      1    95%   38
-backend/app/core/config.py                  40      0   100%
+backend/app/core/config.py                  52      0   100%
 backend/app/core/control_alertas.py         90      1    99%   98
 backend/app/core/correo.py                  21      0   100%
 backend/app/core/db.py                      13      0   100%
@@ -36,7 +36,7 @@ backend/app/core/estados.py                 71      1    99%   154
 backend/app/core/excepciones.py             18      0   100%
 backend/app/core/historial.py               61      1    98%   69
 backend/app/core/logs.py                    20      0   100%
-backend/app/core/seguridad.py               98      2    98%   57, 135
+backend/app/core/seguridad.py               99      2    98%   58, 136
 backend/app/identidad/__init__.py            0      0   100%
 backend/app/identidad/esquemas.py           36      0   100%
 backend/app/identidad/models.py             51      0   100%
@@ -63,6 +63,6 @@ backend/app/unidades/models.py              56      0   100%
 backend/app/unidades/service.py            172      9    95%   26, 28, 77, 129, 174, 238, 273-274, 389
 n8n/lector_actas.py                        131      9    93%   60, 75-76, 113-114, 128-129, 188-189
 ----------------------------------------------------------------------
-TOTAL                                     2189     34    98%
+TOTAL                                     2202     34    98%
 
-304 passed, 3 warnings in 157.55s (0:02:37)
+311 passed, 3 warnings in 199.21s (0:03:19)

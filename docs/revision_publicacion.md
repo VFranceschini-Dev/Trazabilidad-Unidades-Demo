@@ -7,7 +7,7 @@ Revisión de `demotrack.zip`, generado con `scripts/empaquetar.sh`, antes de sub
 Sobre el contenido del zip se revisaron las rutas de todos los archivos y el texto de los que no son imágenes ni PDF, con
 expresiones regulares equivalentes a `grep`. El texto de las actas PDF, de `INSTRUCTIVO_DemoTrak.pdf` se extrajo
 con `pdftotext`; las actas escaneadas no tienen texto extraíble. Se miraron a la vista las 11 capturas en claro
-(P1 a P10 y P12) y 2 de las 11 en oscuro, que muestran los mismos datos. Última revisión: paquete del 8 de noviembre de 2026.
+(P1 a P10 y P12) y 2 de las 11 en oscuro, que muestran los mismos datos. Última revisión: paquete del 12 de noviembre de 2026, comparado archivo por archivo con el anterior (cambian el código de seguridad, el resultado de las pruebas, el texto del TFG y los finales de línea).
 
 | Búsqueda | Resultado |
 | --- | --- |
