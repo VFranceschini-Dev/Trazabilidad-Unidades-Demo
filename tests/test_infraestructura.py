@@ -21,6 +21,16 @@ def test_salud_ok(client) -> None:
     assert cuerpo["base"] == "ok"
 
 
+def test_psycopg_sin_la_carrera_de_adaptadores() -> None:
+    """Hasta 3.3.1, dos hilos que adaptaban por primera vez un tipo registrado por nombre (date,
+    datetime) podian fallar con "cannot adapt type 'date'": era el 500 de las ingestas simultaneas
+    de actas. Corregido en psycopg 3.3.2 (ticket #1230); esta prueba impide volver atras."""
+    import psycopg
+
+    version = tuple(int(parte) for parte in psycopg.__version__.split(".")[:3])
+    assert version >= (3, 3, 2), psycopg.__version__
+
+
 def test_tablas_del_nucleo_presentes(sesion: Session) -> None:
     tablas = set(
         sesion.execute(

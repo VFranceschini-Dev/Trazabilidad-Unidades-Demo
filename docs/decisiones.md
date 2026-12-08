@@ -410,10 +410,13 @@ que anunciaban un agregado en una etapa siguiente se resolvieron como dice aqui.
   lo asigna `scripts/simular_gps.py`. Una unidad cargada a mano no tiene posicion hasta tener dispositivo.
 - **P10:** el estado de las actas va en texto, sin chip.
 
-### Pendiente observado: error transitorio en la ingesta
+### Error transitorio en la ingesta (resuelto)
 
 En una corrida, una ingesta simultanea de actas devolvio 500 (`cannot adapt type 'date'`, de psycopg 3.2.1) y el acta
-entro poco despues. El flujo de n8n reintenta el envio hasta 3 veces, cada 5 segundos, y la ingesta no duplica un
-numero ya registrado. Se intento reproducirlo con 100 procesos nuevos de 8 hilos, solo con consultas de lectura, sin
-ningun fallo, por lo que no se aplico una correccion a ciegas. Si fallaran los 3 intentos, el correo ya quedaria leido
-y habria que reenviar el acta.
+entro poco despues. La causa es una carrera de psycopg: `date` y `datetime` se registran por nombre y, la primera vez
+que se usan, el nombre se reemplaza por la clase; si dos hilos lo hacen a la vez, uno no encuentra el adaptador. Se
+corrigio en psycopg 3.3.2 (ticket #1230). Un primer intento de reproducirlo, solo con consultas de lectura, no fallo
+porque no enviaba fechas. Con procesos nuevos de 8 hilos que envian una fecha a la vez y cambio de hilo forzado,
+3.2.1 fallo en 2 de 300 procesos con el mismo mensaje y 3.3.9 en 0 de 600. Se fijo psycopg 3.3.9 y
+`test_psycopg_sin_la_carrera_de_adaptadores` impide volver a una version afectada. El reintento de n8n (3 veces, cada 5
+segundos) y la ingesta sin duplicar numeros se mantienen.
