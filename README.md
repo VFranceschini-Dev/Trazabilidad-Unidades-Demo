@@ -2,7 +2,7 @@
 
 Plataforma web para la gestión y trazabilidad de unidades demo en concesionarias (prototipo).
 
-**Autoría:** [Tu nombre y apellido] ([@VFranceschini-Dev](https://github.com/VFranceschini-Dev))
+**Autoría:** [Veronica Luciana Franceschini] ([@VFranceschini-Dev](https://github.com/VFranceschini-Dev))
 
 > Trabajo Final de Graduación: *Plataforma Web para la Gestión y Trazabilidad de Unidades Demo en Concesionarias*.
 > Licenciatura en Informática, Universidad Siglo 21. Desarrollo propio.
